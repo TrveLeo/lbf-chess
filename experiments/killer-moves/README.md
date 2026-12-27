@@ -35,4 +35,25 @@ Se alguma partida terminar por travamento, lance ilegal ou tempo, o resultado n�
 
 ## Resultado
 
-*Em andamento.*
+**Funcionou.** O teste aceitou +10 Elo depois de 404 partidas, em 25 minutos.
+
+| Vitórias | Empates | Derrotas | Elo (intervalo de 95%) |
+|---|---|---|---|
+| 194 | 106 | 104 | +79 (49 a 110) |
+
+Nenhuma partida terminou por travamento, lance ilegal ou tempo.
+
+![Diferença de força estimada ao longo das partidas](elo.png)
+
+![Evidência acumulada no teste SPRT](sprt.png)
+
+Os dados completos estão em [result.json](result.json).
+
+## Por quê
+
+Nas partidas, com o mesmo tempo, a engine enxergou mais longe: 6,01 meios-lances por jogada, em média, contra 5,74 do adversário. A conta usa os 40 primeiros lances de cada lado, sem os de abertura nem as buscas que acharam mate. Isso combina com a contagem feita antes: a técnica visita menos posições para olhar igualmente longe.
+
+## Limites
+
+- O teste para assim que decide, então a estimativa de Elo tende a exagerar um pouco.
+- O resultado vale para a LBF Chess neste ritmo de jogo. Outra engine, ou partidas mais longas, podem ter outro ganho.

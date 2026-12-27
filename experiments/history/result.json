@@ -1,0 +1,74 @@
+{
+  "accepted": "elo1",
+  "elo": 115.8,
+  "elo_95_low": 79.4,
+  "elo_95_high": 154.8,
+  "games": 280,
+  "wins": 157,
+  "draws": 56,
+  "losses": 67,
+  "pairs_by_points": [
+    5,
+    19,
+    42,
+    29,
+    45
+  ],
+  "log_likelihood_ratio": 2.95,
+  "endings": {
+    "normal": 280
+  },
+  "started": "2026-12-27T15:38:44-03:00",
+  "hours": 0.28,
+  "concurrent_games": 4,
+  "engines": [
+    {
+      "name": "history",
+      "revision": "65f0af05467acdaf29f901d6c34e522718e60389",
+      "commit": "65f0af05467acdaf29f901d6c34e522718e60389",
+      "options": {
+        "History": true
+      },
+      "bench": 864294,
+      "sha256": "58326892b08ac190fca5d300bb30d6f2b5ba425f0df8b37e76ef8f2bc0be5771"
+    },
+    {
+      "name": "sem técnicas",
+      "revision": "65f0af05467acdaf29f901d6c34e522718e60389",
+      "commit": "65f0af05467acdaf29f901d6c34e522718e60389",
+      "options": {},
+      "bench": 942344,
+      "sha256": "58326892b08ac190fca5d300bb30d6f2b5ba425f0df8b37e76ef8f2bc0be5771"
+    }
+  ],
+  "experiment_commit": "a4d3c9ca9a669c4a5537c00e91ef29e874d7be9c",
+  "openings_sha256": "6cc567fde6f55d3924800895d36d47adb52b380c135f3dba1e385fd715fca211",
+  "compiler": "rustc 1.101.0 (4fe83d837 2026-12-22)",
+  "fastchess": "fastchess alpha 1.8.3 20261107-d7b47e8",
+  "processor": "12th Gen Intel(R) Core(TM) i5-12450H",
+  "config": {
+    "new": {
+      "name": "history",
+      "revision": "65f0af05467acdaf29f901d6c34e522718e60389",
+      "options": {
+        "History": true
+      }
+    },
+    "base": {
+      "name": "sem técnicas",
+      "revision": "65f0af05467acdaf29f901d6c34e522718e60389"
+    },
+    "test": {
+      "tc": "5+0.05",
+      "hash": 16,
+      "seed": 3
+    },
+    "sprt": {
+      "elo0": 0,
+      "elo1": 10,
+      "alpha": 0.05,
+      "beta": 0.05,
+      "max_games": 10000
+    }
+  }
+}

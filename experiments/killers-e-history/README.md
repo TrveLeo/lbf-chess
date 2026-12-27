@@ -45,4 +45,32 @@ Escrito antes de qualquer partida dos três testes:
 
 ## Resultado
 
-*Em andamento.*
+**Funcionou.** O teste aceitou +10 Elo depois de 360 partidas, em 22 minutos.
+
+A segunda parte da hipótese também se sustenta: a soma dos ganhos separados seria perto de +195, bem acima do intervalo medido.
+
+| Vitórias | Empates | Derrotas | Elo (intervalo de 95%) |
+|---|---|---|---|
+| 175 | 88 | 97 | +77 (48 a 106) |
+
+Nenhuma partida terminou por travamento, lance ilegal ou tempo.
+
+![Diferença de força estimada ao longo das partidas](elo.png)
+
+![Evidência acumulada no teste SPRT](sprt.png)
+
+Os dados completos estão em [result.json](result.json).
+
+## Por quê
+
+Nas partidas, com o mesmo tempo, a engine enxergou mais longe: 6,09 meios-lances por jogada, em média, contra 5,78 do adversário. A conta usa os 40 primeiros lances de cada lado, sem os de abertura nem as buscas que acharam mate. É quase o mesmo ganho de cada técnica sozinha.
+
+## Limites
+
+- O teste para assim que decide, então a estimativa de Elo tende a exagerar um pouco.
+- Os três testes têm o mesmo adversário, mas aberturas diferentes, e os intervalos se sobrepõem. O +77 das duas juntas não prova que elas sejam piores que o history sozinho (+116).
+- O resultado vale para a LBF Chess neste ritmo de jogo. Outra engine, ou partidas mais longas, podem ter outro ganho.
+
+## Próximo passo
+
+As duas técnicas passaram sozinhas, e a de maior Elo estimado é o history. Pela regra acima, as duas juntas enfrentam o history sozinho em [killers-e-history-decisao](../killers-e-history-decisao/).
