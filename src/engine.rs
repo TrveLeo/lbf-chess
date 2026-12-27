@@ -2,7 +2,7 @@
 
 use std::sync::atomic::AtomicBool;
 
-use crate::eval::Material;
+use crate::eval::PieceSquares;
 use crate::game::Game;
 use crate::ordering::CapturesFirst;
 use crate::search::{Limits, Report, search};
@@ -13,5 +13,5 @@ pub fn think(
     stop: &AtomicBool,
     on_step: impl FnMut(&Report),
 ) -> Report {
-    search(game, limits, &Material, &CapturesFirst, stop, on_step)
+    search(game, limits, &PieceSquares, &CapturesFirst, stop, on_step)
 }
