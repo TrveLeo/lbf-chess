@@ -6,7 +6,12 @@
 
 Engine de xadrez de código aberto, escrita do zero em Rust. Serve de laboratório: testamos uma técnica por vez, medimos o efeito em partidas e publicamos o resultado, seja positivo, negativo ou inconclusivo.
 
-**Situação:** versão 0.2. A engine joga, mas mal: já administra o tempo, só que ainda conta apenas o valor das peças.
+**Situação:** versão 1.0, a engine-base que serve de referência para os experimentos.
+
+- Busca Alpha-Beta com aprofundamento iterativo e quiescência.
+- Capturas promissoras primeiro e tabela de transposição.
+- Avaliação por material e posição das peças, com valores escolhidos à mão.
+- Controle de tempo e protocolo UCI. Opção: `Hash`, em megabytes.
 
 Com o [Rust](https://rustup.rs) instalado:
 
@@ -32,7 +37,12 @@ Licença: [MIT](LICENSE).
 
 An open-source chess engine written from scratch in Rust. It is a lab: we test one technique at a time, measure its effect in games and publish the result, whether positive, negative or inconclusive.
 
-**Status:** version 0.2. The engine plays, but badly: it manages its time, but still only counts the value of the pieces.
+**Status:** version 1.0, the baseline that experiments are measured against.
+
+- Alpha-beta search with iterative deepening and quiescence.
+- Promising captures first and a transposition table.
+- Evaluation by material and piece placement, with values chosen by hand.
+- Time control and the UCI protocol. Option: `Hash`, in megabytes.
 
 With [Rust](https://rustup.rs) installed:
 
