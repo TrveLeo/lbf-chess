@@ -5,6 +5,7 @@ use std::sync::atomic::AtomicBool;
 
 use crate::engine;
 use crate::game::Game;
+use crate::search::Limits;
 
 const DEPTH: u32 = 5;
 
@@ -28,7 +29,8 @@ pub fn bench() -> u64 {
         .iter()
         .map(|fen| {
             let position = fen.parse().expect("bench positions are valid");
-            engine::think(&mut Game::new(position), DEPTH, &stop).nodes
+            let limits = Limits::depth(DEPTH);
+            engine::think(&mut Game::new(position), &limits, &stop, |_| {}).nodes
         })
         .sum()
 }

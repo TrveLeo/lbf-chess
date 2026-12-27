@@ -6,7 +6,7 @@
 
 Engine de xadrez de código aberto, escrita do zero em Rust. Serve de laboratório: testamos uma técnica por vez, medimos o efeito em partidas e publicamos o resultado, seja positivo, negativo ou inconclusivo.
 
-**Situação:** versão 0.1. A engine joga, mas mal: olha 4 meios-lances à frente e só conta o valor das peças.
+**Situação:** versão 0.2. A engine joga, mas mal: já administra o tempo, só que ainda conta apenas o valor das peças.
 
 Com o [Rust](https://rustup.rs) instalado:
 
@@ -32,7 +32,7 @@ Licença: [MIT](LICENSE).
 
 An open-source chess engine written from scratch in Rust. It is a lab: we test one technique at a time, measure its effect in games and publish the result, whether positive, negative or inconclusive.
 
-**Status:** version 0.1. The engine plays, but badly: it looks 4 half-moves ahead and only counts the value of the pieces.
+**Status:** version 0.2. The engine plays, but badly: it manages its time, but still only counts the value of the pieces.
 
 With [Rust](https://rustup.rs) installed:
 

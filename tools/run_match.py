@@ -12,6 +12,7 @@ import collections
 import datetime
 import hashlib
 import json
+import math
 import pathlib
 import platform
 import shutil
@@ -52,6 +53,24 @@ def git_state():
         ).stdout.strip()
 
     return {"commit": git("rev-parse", "HEAD"), "dirty": bool(git("status", "--short"))}
+
+
+def elo(score):
+    return -400 * math.log10(1 / score - 1)
+
+
+def estimate_elo(pair_scores):
+    """Elo and its 95% interval from the points (0 to 2) of each game pair.
+
+    Pairs, not games, are the independent samples: both games of a pair share
+    the opening. Bounds that cannot be computed are None.
+    """
+    count = len(pair_scores)
+    mean = sum(pair_scores) / count / 2
+    variance = sum((score / 2 - mean) ** 2 for score in pair_scores) / max(count - 1, 1)
+    margin = 1.96 * math.sqrt(variance / count)
+    values = (mean, mean - margin, mean + margin)
+    return [round(elo(v), 1) if 0 < v < 1 else None for v in values]
 
 
 def main():
@@ -111,19 +130,26 @@ def main():
 
     games = pgn.read_games(games_file)
     results = collections.Counter()
+    pairs = collections.defaultdict(float)
     for tags, _ in games:
         if tags["Result"] == "1/2-1/2":
             results["draws"] += 1
+            pairs[tags["Round"]] += 0.5
         else:
             winner = tags["White" if tags["Result"] == "1-0" else "Black"]
             won = winner == command[command.index("-engine") + 2].removeprefix("name=")
             results["wins" if won else "losses"] += 1
+            pairs[tags["Round"]] += won
     endings = collections.Counter(tags.get("Termination", "?") for tags, _ in games)
+    value, low, high = estimate_elo(list(pairs.values()))
     summary = {
         "games": len(games),
         "new_wins": results["wins"],
         "draws": results["draws"],
         "new_losses": results["losses"],
+        "elo": value,
+        "elo_95_low": low,
+        "elo_95_high": high,
         "endings": dict(endings),
     }
     (args.out / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")

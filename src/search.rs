@@ -1,10 +1,12 @@
-//! Fixed-depth alpha-beta search.
+//! Alpha-beta search with iterative deepening.
 
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Instant;
 
 use crate::eval::Evaluator;
 use crate::game::Game;
 use crate::ordering::MoveOrdering;
+use crate::time::Budget;
 use crate::types::Move;
 
 /// Score of being checkmated right now. A mate further away is closer to 0.
@@ -12,13 +14,15 @@ pub const MATE: i32 = 30_000;
 /// The search never goes deeper, so mate scores stay apart from the rest.
 pub const MAX_DEPTH: u32 = 100;
 const INFINITY: i32 = 32_000;
-/// How many positions to visit between looks at the stop flag.
+/// How many positions to visit between looks at the clock and the stop flag.
 const STOP_INTERVAL: u64 = 1024;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Report {
     /// `None` only if there is no legal move.
     pub best: Option<Move>,
+    /// Half-moves fully searched ahead. 0 if stopped before the first step ended.
+    pub depth: u32,
     /// In centipawns, from the side to move. See `mate_in`.
     pub score: i32,
     /// Positions visited.
@@ -37,38 +41,82 @@ pub fn mate_in(score: i32) -> Option<i32> {
     Some((plies + 1) / 2 * score.signum())
 }
 
-/// Searches `depth` half-moves ahead (1 to `MAX_DEPTH`). If `stop` becomes
-/// true, returns the best move among those fully searched so far.
+/// When to end a search, besides being told to stop.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Limits {
+    /// Half-moves to look ahead at most (1 to `MAX_DEPTH`).
+    pub depth: u32,
+    pub nodes: Option<u64>,
+    pub time: Option<Budget>,
+}
+
+impl Limits {
+    pub const fn depth(depth: u32) -> Limits {
+        Limits {
+            depth,
+            nodes: None,
+            time: None,
+        }
+    }
+}
+
+/// Searches one half-move ahead, then two, and so on until a limit is reached
+/// or `stop` becomes true. Calls `on_step` after each completed step.
 pub fn search(
     game: &mut Game,
-    depth: u32,
+    limits: &Limits,
     evaluator: &impl Evaluator,
     ordering: &impl MoveOrdering,
     stop: &AtomicBool,
+    mut on_step: impl FnMut(&Report),
 ) -> Report {
+    let start = Instant::now();
+    let mut report = Report {
+        best: game.position().legal_moves().first().copied(),
+        depth: 0,
+        score: 0,
+        nodes: 0,
+        line: Vec::new(),
+    };
     let mut search = Search {
         game,
         evaluator,
         ordering,
         stop,
+        node_limit: limits.nodes.unwrap_or(u64::MAX),
+        deadline: limits.time.map(|time| start + time.hard),
         stopped: false,
         nodes: 0,
     };
-    let mut line = Vec::new();
-    let depth = depth.clamp(1, MAX_DEPTH);
-    let score = search.visit(depth, 0, -INFINITY, INFINITY, &mut line);
-    let nodes = search.nodes;
-    let best = line
-        .first()
-        .copied()
-        .or_else(|| game.position().legal_moves().first().copied());
-    Report {
-        best,
-        // Stopped before any move was searched: nothing is known.
-        score: if score == -INFINITY { 0 } else { score },
-        nodes,
-        line,
+
+    for depth in 1..=limits.depth.clamp(1, MAX_DEPTH) {
+        let mut line = Vec::new();
+        let hint = report.line.first().copied();
+        let score = search.visit(depth, 0, -INFINITY, INFINITY, hint, &mut line);
+        report.nodes = search.nodes;
+        // An interrupted step still counts if it finished its first move: that
+        // is the previous best, so any later choice improved on it.
+        if !line.is_empty() {
+            report.best = line.first().copied();
+            report.line = line;
+            report.score = score;
+        }
+        if search.stopped {
+            break;
+        }
+        report.score = score;
+        report.depth = depth;
+        on_step(&report);
+
+        let out_of_time = limits.time.is_some_and(|time| start.elapsed() >= time.soft);
+        // Looking deeper cannot improve on a forced mate already found, nor
+        // help when there is no move to play.
+        let settled = mate_in(score).is_some() || report.best.is_none();
+        if out_of_time || settled {
+            break;
+        }
     }
+    report
 }
 
 struct Search<'a, E, O> {
@@ -76,24 +124,38 @@ struct Search<'a, E, O> {
     evaluator: &'a E,
     ordering: &'a O,
     stop: &'a AtomicBool,
+    node_limit: u64,
+    deadline: Option<Instant>,
     stopped: bool,
     nodes: u64,
 }
 
 impl<E: Evaluator, O: MoveOrdering> Search<'_, E, O> {
+    fn should_stop(&self) -> bool {
+        self.stop.load(Ordering::Relaxed)
+            || self
+                .deadline
+                .is_some_and(|deadline| Instant::now() >= deadline)
+    }
+
     /// Returns the score for the side to move and leaves the expected line in
-    /// `line`, which must be empty. `ply` is the distance from the root.
+    /// `line`, which must be empty. `ply` is the distance from the root. `hint`
+    /// is a move likely to be good here.
     fn visit(
         &mut self,
         depth: u32,
         ply: u32,
         mut alpha: i32,
         beta: i32,
+        hint: Option<Move>,
         line: &mut Vec<Move>,
     ) -> i32 {
         self.nodes += 1;
-        if self.nodes.is_multiple_of(STOP_INTERVAL) && self.stop.load(Ordering::Relaxed) {
+        if self.nodes >= self.node_limit
+            || self.nodes.is_multiple_of(STOP_INTERVAL) && self.should_stop()
+        {
             self.stopped = true;
+            return 0;
         }
 
         let position = self.game.position();
@@ -112,14 +174,14 @@ impl<E: Evaluator, O: MoveOrdering> Search<'_, E, O> {
         if depth == 0 {
             return self.evaluator.evaluate(position);
         }
-        self.ordering.order(position, &mut moves);
+        self.ordering.order(position, &mut moves, hint);
 
         let mut best = -INFINITY;
         let mut child_line = Vec::new();
         for &mv in moves.iter() {
             child_line.clear();
             self.game.play(mv);
-            let score = -self.visit(depth - 1, ply + 1, -beta, -alpha, &mut child_line);
+            let score = -self.visit(depth - 1, ply + 1, -beta, -alpha, None, &mut child_line);
             self.game.take_back();
             if self.stopped {
                 break;
@@ -141,13 +203,16 @@ impl<E: Evaluator, O: MoveOrdering> Search<'_, E, O> {
 
 #[cfg(test)]
 mod tests {
+    use std::time::Duration;
+
     use super::*;
     use crate::eval::Material;
     use crate::ordering::GenerationOrder;
 
     fn run(game: &mut Game, depth: u32) -> Report {
         let stop = AtomicBool::new(false);
-        search(game, depth, &Material, &GenerationOrder, &stop)
+        let limits = Limits::depth(depth);
+        search(game, &limits, &Material, &GenerationOrder, &stop, |_| {})
     }
 
     fn game(fen: &str) -> Game {
@@ -240,10 +305,52 @@ mod tests {
     fn stopping_still_returns_a_legal_move() {
         let mut game = Game::new(crate::position::Position::start());
         let stop = AtomicBool::new(true);
-        let report = search(&mut game, MAX_DEPTH, &Material, &GenerationOrder, &stop);
+        let limits = Limits::depth(MAX_DEPTH);
+        let report = search(
+            &mut game,
+            &limits,
+            &Material,
+            &GenerationOrder,
+            &stop,
+            |_| {},
+        );
         let best = report.best.expect("there are legal moves");
         assert!(game.position().legal_moves().contains(&best));
         assert_eq!(game.position(), &crate::position::Position::start());
+    }
+
+    #[test]
+    fn limits_end_the_search() {
+        let mut game = Game::new(crate::position::Position::start());
+        let stop = AtomicBool::new(false);
+        let mut limits = Limits::depth(MAX_DEPTH);
+        limits.nodes = Some(10_000);
+        let mut depths = Vec::new();
+        let report = search(
+            &mut game,
+            &limits,
+            &Material,
+            &GenerationOrder,
+            &stop,
+            |step| depths.push(step.depth),
+        );
+        assert_eq!(report.nodes, 10_000);
+        assert!(report.depth >= 2);
+        assert_eq!(depths, (1..=report.depth).collect::<Vec<_>>());
+
+        limits.nodes = None;
+        limits.time = Some(Budget::exactly(Duration::from_millis(60)));
+        let start = Instant::now();
+        let report = search(
+            &mut game,
+            &limits,
+            &Material,
+            &GenerationOrder,
+            &stop,
+            |_| {},
+        );
+        assert!(report.best.is_some());
+        assert!(start.elapsed() < Duration::from_millis(500));
     }
 
     #[test]

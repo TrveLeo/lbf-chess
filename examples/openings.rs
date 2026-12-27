@@ -13,10 +13,10 @@ use lbf_chess::game::{Game, Status};
 use lbf_chess::ordering::GenerationOrder;
 use lbf_chess::position::Position;
 use lbf_chess::san::san;
-use lbf_chess::search::search;
+use lbf_chess::search::{Limits, search};
 
 const PLIES: usize = 8;
-const CHECK_DEPTH: u32 = 4;
+const CHECK_LIMITS: Limits = Limits::depth(4);
 const MAX_IMBALANCE: i32 = 100;
 
 /// SplitMix64.
@@ -45,7 +45,14 @@ fn random_opening(state: &mut u64) -> Option<(Position, Vec<String>)> {
         return None;
     }
     let stop = AtomicBool::new(false);
-    let report = search(&mut game, CHECK_DEPTH, &Material, &GenerationOrder, &stop);
+    let report = search(
+        &mut game,
+        &CHECK_LIMITS,
+        &Material,
+        &GenerationOrder,
+        &stop,
+        |_| {},
+    );
     (report.score.abs() <= MAX_IMBALANCE).then(|| (game.position().clone(), line))
 }
 

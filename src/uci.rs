@@ -6,10 +6,12 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
-use crate::engine::{self, DEFAULT_DEPTH};
+use crate::engine;
 use crate::game::Game;
 use crate::position::Position;
-use crate::search::{MAX_DEPTH, Report, mate_in};
+use crate::search::{Limits, MAX_DEPTH, Report, mate_in};
+use crate::time::Budget;
+use crate::types::Color;
 
 /// Reads commands until `quit` or the end of the input.
 pub fn run(input: impl BufRead) {
@@ -39,7 +41,10 @@ pub fn run(input: impl BufRead) {
             },
             "go" => {
                 stop(&mut running);
-                running = Some(Running::start(game.clone(), Limits::parse(args)));
+                running = Some(Running::start(
+                    game.clone(),
+                    Go::parse(args, game.position().side_to_move()),
+                ));
             }
             "stop" => stop(&mut running),
             "quit" => break,
@@ -55,25 +60,44 @@ fn stop(running: &mut Option<Running>) {
     }
 }
 
+/// Depth used when `go` comes without any limit.
+const DEFAULT_DEPTH: u32 = 5;
+
 #[derive(Debug, PartialEq, Eq)]
-struct Limits {
-    depth: u32,
+struct Go {
+    limits: Limits,
     /// Hold the answer until `stop`, as UCI asks for `go infinite`.
     infinite: bool,
 }
 
-impl Limits {
-    /// This version always searches to a fixed depth, so clock times are
-    /// accepted and ignored.
-    fn parse(args: &[&str]) -> Limits {
+impl Go {
+    fn parse(args: &[&str], side: Color) -> Go {
+        let number = |name: &str| -> Option<i64> {
+            let index = args.iter().position(|&word| word == name)?;
+            args.get(index + 1)?.parse().ok()
+        };
+        // Some programs send negative times when the clock ran out.
+        let time = |name| number(name).map(|ms| Duration::from_millis(ms.max(0) as u64));
+        let (clock, increment) = match side {
+            Color::White => ("wtime", "winc"),
+            Color::Black => ("btime", "binc"),
+        };
+
         let infinite = args.contains(&"infinite");
-        let asked = args
-            .iter()
-            .position(|&word| word == "depth")
-            .and_then(|i| args.get(i + 1)?.parse().ok());
-        let default = if infinite { MAX_DEPTH } else { DEFAULT_DEPTH };
-        Limits {
-            depth: asked.unwrap_or(default).clamp(1, MAX_DEPTH),
+        let nodes = number("nodes").map(|nodes| nodes.max(1) as u64);
+        let time = if let Some(fixed) = time("movetime") {
+            Some(Budget::exactly(fixed))
+        } else {
+            time(clock).map(|remaining| {
+                let moves = number("movestogo").map(|n| n.clamp(1, 1000) as u32);
+                Budget::from_clock(remaining, time(increment).unwrap_or_default(), moves)
+            })
+        };
+        let limited = infinite || nodes.is_some() || time.is_some();
+        let default = if limited { MAX_DEPTH } else { DEFAULT_DEPTH };
+        let depth = number("depth").map_or(default, |n| n.clamp(1, MAX_DEPTH.into()) as u32);
+        Go {
+            limits: Limits { depth, nodes, time },
             infinite,
         }
     }
@@ -86,17 +110,15 @@ struct Running {
 }
 
 impl Running {
-    fn start(mut game: Game, limits: Limits) -> Running {
+    fn start(mut game: Game, go: Go) -> Running {
         let stop = Arc::new(AtomicBool::new(false));
         let flag = Arc::clone(&stop);
         let thread = thread::spawn(move || {
             let start = Instant::now();
-            let report = engine::think(&mut game, limits.depth, &flag);
-            let stopped = flag.load(Ordering::Relaxed);
-            // A stopped search did not complete its depth, so do not claim it.
-            let depth = if stopped { 0 } else { limits.depth };
-            println!("{}", info(&report, depth, start.elapsed()));
-            while limits.infinite && !flag.load(Ordering::Relaxed) {
+            let report = engine::think(&mut game, &go.limits, &flag, |step| {
+                println!("{}", info(step, start.elapsed()));
+            });
+            while go.infinite && !flag.load(Ordering::Relaxed) {
                 thread::sleep(Duration::from_millis(5));
             }
             match report.best {
@@ -116,14 +138,15 @@ impl Running {
     }
 }
 
-fn info(report: &Report, depth: u32, time: Duration) -> String {
+fn info(report: &Report, time: Duration) -> String {
     let score = match mate_in(report.score) {
         Some(moves) => format!("mate {moves}"),
         None => format!("cp {}", report.score),
     };
     let nps = (report.nodes as f64 / time.as_secs_f64().max(1e-6)) as u64;
     let mut text = format!(
-        "info depth {depth} score {score} nodes {} nps {nps} time {}",
+        "info depth {} score {score} nodes {} nps {nps} time {}",
+        report.depth,
         report.nodes,
         time.as_millis()
     );
@@ -191,14 +214,34 @@ mod tests {
 
     #[test]
     fn parses_limits() {
-        let limits = |text| {
-            let limits = Limits::parse(&words(text));
-            (limits.depth, limits.infinite)
-        };
-        assert_eq!(limits(""), (DEFAULT_DEPTH, false));
-        assert_eq!(limits("depth 3"), (3, false));
-        assert_eq!(limits("depth 0"), (1, false));
-        assert_eq!(limits("wtime 1000 btime 1000"), (DEFAULT_DEPTH, false));
-        assert_eq!(limits("infinite"), (MAX_DEPTH, true));
+        let ms = Duration::from_millis;
+        let go = |text| Go::parse(&words(text), Color::White);
+        assert_eq!(go("").limits, Limits::depth(DEFAULT_DEPTH));
+        assert_eq!(go("depth 3").limits, Limits::depth(3));
+        assert_eq!(go("depth 0").limits, Limits::depth(1));
+        assert_eq!(go("nodes 500").limits.nodes, Some(500));
+        assert_eq!(go("nodes 500").limits.depth, MAX_DEPTH);
+        assert!(go("infinite").infinite && go("infinite").limits.time.is_none());
+        assert_eq!(
+            go("movetime 200").limits.time,
+            Some(Budget::exactly(ms(200)))
+        );
+    }
+
+    #[test]
+    fn uses_the_clock_of_the_side_to_move() {
+        let ms = Duration::from_millis;
+        let text = "wtime 9000 btime 5000 winc 100 binc 50 movestogo 7";
+        for (side, time, increment) in [(Color::White, 9000, 100), (Color::Black, 5000, 50)] {
+            assert_eq!(
+                Go::parse(&words(text), side).limits.time,
+                Some(Budget::from_clock(ms(time), ms(increment), Some(7)))
+            );
+        }
+        let late = Go::parse(&words("wtime -20 btime 5000"), Color::White);
+        assert_eq!(
+            late.limits.time,
+            Some(Budget::from_clock(ms(0), ms(0), None))
+        );
     }
 }
