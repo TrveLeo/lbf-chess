@@ -29,7 +29,7 @@ MATCHES = pathlib.Path(__file__).resolve().parent.parent / "matches"
 CELL, BAR, MARGIN, LINE = 60, 22, 14, 24
 BOARD = 8 * CELL
 LEFT, TOP = 2 * MARGIN + BAR, MARGIN + LINE
-WIDTH, HEIGHT = LEFT + BOARD + MARGIN, TOP + BOARD + 4 * LINE + MARGIN
+WIDTH, HEIGHT = LEFT + BOARD + MARGIN, TOP + BOARD + 5 * LINE + MARGIN
 LIGHT, DARK, RECENT = (0.93, 0.93, 0.87), (0.46, 0.58, 0.36), (0.96, 0.86, 0.35)
 PAPER, INK, FAINT = (0.13, 0.13, 0.13), (0.95, 0.95, 0.95), (0.65, 0.65, 0.65)
 PIECES = dict(zip("kqrbnp", "♚♛♜♝♞♟"))
@@ -61,20 +61,28 @@ def latest_game(path):
 
 
 def place_in_pair(folder, tags):
-    """Which opening this is, and which of its two games."""
+    """Which opening this is and, in its second game, how the first one ended."""
     log = folder / "fastchess.log"
     if not log.exists():
-        return ""
-    # In the first game of each pair, White is the same engine as in game 1.
-    with open(log, encoding="utf-8", errors="ignore") as file:
-        first = next((line for line in file if line.startswith("Started game 1 ")), "")
-    if f"({tags.get('White')} vs {tags.get('Black')})" in first:
-        order = "1ª"
-    elif f"({tags.get('Black')} vs {tags.get('White')})" in first:
-        order = "2ª"
-    else:
-        return ""
-    return f"{order} partida da abertura {tags.get('Round', '?')}"
+        return "", ""
+    # Games 1 and 2 use the first opening, games 3 and 4 the second, and so on.
+    pair = int(tags["Round"])
+    first, second = 2 * pair - 1, 2 * pair
+    players = f"({tags['White']} vs {tags['Black']})"
+    swapped = f"({tags['Black']} vs {tags['White']})"
+    text = tail(log)
+    if f"Finished game {first} {players}" in text:
+        return f"1ª partida da abertura {pair}", ""
+    if f"Finished game {second} {players}" not in text:
+        return f"Abertura {pair}", ""
+    found = re.search(rf"Finished game {first} {re.escape(swapped)}: (\S+)", text)
+    endings = {
+        "1-0": f"{tags['Black']} venceu, de brancas",
+        "0-1": f"{tags['White']} venceu, de pretas",
+        "1/2-1/2": "empate",
+    }
+    ending = endings.get(found[1], "sem resultado") if found else "ainda em jogo"
+    return f"2ª partida da abertura {pair}", f"Na 1ª partida: {ending}"
 
 
 def number(value, places=1):
@@ -106,7 +114,7 @@ class Window(Gtk.Window):
         self.match = match
         self.shown = None
         self.tags, self.steps, self.index = {}, [], -1
-        self.status, self.place = ("", ""), ""
+        self.status, self.place = ("", ""), ("", "")
         self.speed, self.paused, self.timer = 2, False, None
         self.set_resizable(False)
         self.area = Gtk.DrawingArea()
@@ -127,7 +135,8 @@ class Window(Gtk.Window):
         if found is None or found[1] == self.shown:
             return False
         self.tags, self.shown = found
-        self.place = place_in_pair(path.parent, self.tags)
+        self.folder = path.parent
+        self.place = place_in_pair(self.folder, self.tags)
         try:
             self.steps = replay.steps(self.shown)
         except (ValueError, AttributeError):  # E.g. does not start from move 1.
@@ -146,6 +155,8 @@ class Window(Gtk.Window):
             return
         self.area.queue_draw()
         if self.index + 1 == len(self.steps):
+            # The first game of the pair may have ended in the meantime.
+            self.place = place_in_pair(self.folder, self.tags)
             self.schedule(END_PAUSE)
         else:
             pace = SPEEDS[self.speed]
@@ -194,18 +205,19 @@ class Window(Gtk.Window):
             if right:
                 self.text(context, right, LEFT + BOARD, y, color, align_right=True)
 
-        line(-1, f"Pretas: {self.tags.get('Black', '')}", INK, self.place)
+        line(-1, f"Pretas: {self.tags.get('Black', '')}", INK, self.place[0])
         over = bool(self.steps) and self.index + 1 == len(self.steps)
         count = f"lance {self.index // 2 + 1} de {(len(self.steps) + 1) // 2}"
         moves = f"{step.move}  ·  {count}" if step else ""
         result = self.tags.get("Result", "") if over else moves
         line(0, f"Brancas: {self.tags.get('White', '')}", INK, result)
-        line(1, self.status[0])
-        line(2, self.status[1])
+        line(1, self.place[1], INK)
+        line(2, self.status[0])
+        line(3, self.status[1])
         pace = SPEEDS[self.speed]
         pace = "ritmo real" if pace is None else f"{pace:g} s por lance".replace(".", ",")
         state = "pausado" if self.paused else pace
-        line(3, f"{state}  ·  espaço pausa  ·  ↑↓ ritmo  ·  ←→ lance  ·  N próxima")
+        line(4, f"{state}  ·  espaço pausa  ·  ↑↓ ritmo  ·  ←→ lance  ·  N próxima")
 
     def draw_board(self, context, board, recent):
         for index, piece in enumerate(board):
