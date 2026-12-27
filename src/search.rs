@@ -1,0 +1,254 @@
+//! Fixed-depth alpha-beta search.
+
+use std::sync::atomic::{AtomicBool, Ordering};
+
+use crate::eval::Evaluator;
+use crate::game::Game;
+use crate::ordering::MoveOrdering;
+use crate::types::Move;
+
+/// Score of being checkmated right now. A mate further away is closer to 0.
+pub const MATE: i32 = 30_000;
+/// The search never goes deeper, so mate scores stay apart from the rest.
+pub const MAX_DEPTH: u32 = 100;
+const INFINITY: i32 = 32_000;
+/// How many positions to visit between looks at the stop flag.
+const STOP_INTERVAL: u64 = 1024;
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Report {
+    /// `None` only if there is no legal move.
+    pub best: Option<Move>,
+    /// In centipawns, from the side to move. See `mate_in`.
+    pub score: i32,
+    /// Positions visited.
+    pub nodes: u64,
+    /// The line of play the search expects.
+    pub line: Vec<Move>,
+}
+
+/// If the score means a forced mate: how many moves away it is, negative when
+/// the side to move is the one being mated.
+pub fn mate_in(score: i32) -> Option<i32> {
+    let plies = MATE - score.abs();
+    if plies > MAX_DEPTH as i32 {
+        return None;
+    }
+    Some((plies + 1) / 2 * score.signum())
+}
+
+/// Searches `depth` half-moves ahead (1 to `MAX_DEPTH`). If `stop` becomes
+/// true, returns the best move among those fully searched so far.
+pub fn search(
+    game: &mut Game,
+    depth: u32,
+    evaluator: &impl Evaluator,
+    ordering: &impl MoveOrdering,
+    stop: &AtomicBool,
+) -> Report {
+    let mut search = Search {
+        game,
+        evaluator,
+        ordering,
+        stop,
+        stopped: false,
+        nodes: 0,
+    };
+    let mut line = Vec::new();
+    let depth = depth.clamp(1, MAX_DEPTH);
+    let score = search.visit(depth, 0, -INFINITY, INFINITY, &mut line);
+    let nodes = search.nodes;
+    let best = line
+        .first()
+        .copied()
+        .or_else(|| game.position().legal_moves().first().copied());
+    Report {
+        best,
+        // Stopped before any move was searched: nothing is known.
+        score: if score == -INFINITY { 0 } else { score },
+        nodes,
+        line,
+    }
+}
+
+struct Search<'a, E, O> {
+    game: &'a mut Game,
+    evaluator: &'a E,
+    ordering: &'a O,
+    stop: &'a AtomicBool,
+    stopped: bool,
+    nodes: u64,
+}
+
+impl<E: Evaluator, O: MoveOrdering> Search<'_, E, O> {
+    /// Returns the score for the side to move and leaves the expected line in
+    /// `line`, which must be empty. `ply` is the distance from the root.
+    fn visit(
+        &mut self,
+        depth: u32,
+        ply: u32,
+        mut alpha: i32,
+        beta: i32,
+        line: &mut Vec<Move>,
+    ) -> i32 {
+        self.nodes += 1;
+        if self.nodes.is_multiple_of(STOP_INTERVAL) && self.stop.load(Ordering::Relaxed) {
+            self.stopped = true;
+        }
+
+        let position = self.game.position();
+        let mut moves = position.legal_moves();
+        if moves.is_empty() {
+            return if position.in_check() {
+                ply as i32 - MATE
+            } else {
+                0
+            };
+        }
+        // At the root a move is needed even if the game is already a draw.
+        if ply > 0 && self.game.is_draw_by_rule() {
+            return 0;
+        }
+        if depth == 0 {
+            return self.evaluator.evaluate(position);
+        }
+        self.ordering.order(position, &mut moves);
+
+        let mut best = -INFINITY;
+        let mut child_line = Vec::new();
+        for &mv in moves.iter() {
+            child_line.clear();
+            self.game.play(mv);
+            let score = -self.visit(depth - 1, ply + 1, -beta, -alpha, &mut child_line);
+            self.game.take_back();
+            if self.stopped {
+                break;
+            }
+            best = best.max(score);
+            if score > alpha {
+                alpha = score;
+                line.clear();
+                line.push(mv);
+                line.append(&mut child_line);
+                if alpha >= beta {
+                    break;
+                }
+            }
+        }
+        best
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::eval::Material;
+    use crate::ordering::GenerationOrder;
+
+    fn run(game: &mut Game, depth: u32) -> Report {
+        let stop = AtomicBool::new(false);
+        search(game, depth, &Material, &GenerationOrder, &stop)
+    }
+
+    fn game(fen: &str) -> Game {
+        Game::new(fen.parse().expect(fen))
+    }
+
+    /// The same search without skipping anything.
+    fn full_search(game: &mut Game, depth: u32, ply: u32) -> i32 {
+        let moves = game.position().legal_moves();
+        if moves.is_empty() {
+            return if game.position().in_check() {
+                ply as i32 - MATE
+            } else {
+                0
+            };
+        }
+        if ply > 0 && game.is_draw_by_rule() {
+            return 0;
+        }
+        if depth == 0 {
+            return Material.evaluate(game.position());
+        }
+        let mut best = -INFINITY;
+        for &mv in moves.iter() {
+            game.play(mv);
+            best = best.max(-full_search(game, depth - 1, ply + 1));
+            game.take_back();
+        }
+        best
+    }
+
+    #[test]
+    fn pruning_does_not_change_the_score() {
+        for fen in [
+            crate::fen::START_FEN,
+            "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1",
+            "8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1",
+            "rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ - 1 8",
+            "k7/8/1K6/8/8/8/7Q/8 w - - 0 1",
+            "4k3/8/8/8/8/8/8/R3K3 w - - 98 80",
+        ] {
+            for depth in 1..=4 {
+                let mut game = game(fen);
+                let expected = full_search(&mut game, depth, 0);
+                let report = run(&mut game, depth);
+                assert_eq!(report.score, expected, "{fen} depth {depth}");
+            }
+        }
+    }
+
+    #[test]
+    fn finds_short_mates() {
+        for (fen, best, moves) in [
+            ("6k1/5ppp/8/8/8/8/8/R3K3 w - - 0 1", "a1a8", 1),
+            (
+                "r2qkb1r/pp2nppp/3p4/2pNN1B1/2BnP3/3P4/PPP2PPP/R2bK2R w KQkq - 1 1",
+                "d5f6",
+                2,
+            ),
+        ] {
+            let report = run(&mut game(fen), 4);
+            assert_eq!(report.best.unwrap().to_string(), best, "{fen}");
+            assert_eq!(mate_in(report.score), Some(moves), "{fen}");
+        }
+        let lost = run(&mut game("7k/R7/8/8/8/8/8/1R2K3 b - - 0 1"), 4);
+        assert_eq!(mate_in(lost.score), Some(-1));
+    }
+
+    #[test]
+    fn takes_free_material() {
+        let report = run(&mut game("4k3/8/8/3q4/8/8/8/3RK3 w - - 0 1"), 3);
+        assert_eq!(report.best.unwrap().to_string(), "d1d5");
+        assert_eq!(report.score, 500);
+    }
+
+    #[test]
+    fn finished_and_drawn_games_are_handled() {
+        // Already mated: no move to return.
+        let mated = run(&mut game("R3k3/8/4K3/8/8/8/8/8 b - - 0 1"), 2);
+        assert_eq!((mated.best, mated.score), (None, -MATE));
+        // A draw by the 50-move rule still gets a move.
+        assert!(
+            run(&mut game("4k3/8/8/8/8/8/8/R3K3 w - - 100 80"), 2)
+                .best
+                .is_some()
+        );
+    }
+
+    #[test]
+    fn stopping_still_returns_a_legal_move() {
+        let mut game = Game::new(crate::position::Position::start());
+        let stop = AtomicBool::new(true);
+        let report = search(&mut game, MAX_DEPTH, &Material, &GenerationOrder, &stop);
+        let best = report.best.expect("there are legal moves");
+        assert!(game.position().legal_moves().contains(&best));
+        assert_eq!(game.position(), &crate::position::Position::start());
+    }
+
+    #[test]
+    fn same_search_gives_same_result() {
+        let mut game = Game::new(crate::position::Position::start());
+        assert_eq!(run(&mut game, 4), run(&mut game, 4));
+    }
+}

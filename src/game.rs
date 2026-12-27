@@ -69,6 +69,14 @@ impl Game {
         }
     }
 
+    /// Whether a draw rule already applies. Ignores checkmate, which wins over
+    /// the 50-move rule.
+    pub fn is_draw_by_rule(&self) -> bool {
+        self.position.halfmove_clock() >= 100
+            || self.position.has_insufficient_material()
+            || self.occurrences() >= 3
+    }
+
     /// How many times the current position has occurred, including now.
     fn occurrences(&self) -> usize {
         // A capture or pawn move makes every earlier position unreachable.

@@ -4,13 +4,18 @@ use std::time::Instant;
 use lbf_chess::perft::divide;
 use lbf_chess::position::Position;
 
-const USAGE: &str = "usage: lbf-chess [perft <depth> [fen]]";
+const USAGE: &str = "usage: lbf-chess [bench | perft <depth> [fen]]";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let result = match args.split_first() {
         None => {
             println!("{}", lbf_chess::ENGINE_ID);
+            lbf_chess::uci::run(std::io::stdin().lock());
+            Ok(())
+        }
+        Some((command, [])) if command == "bench" => {
+            run_bench();
             Ok(())
         }
         Some((command, rest)) if command == "perft" => run_perft(rest),
@@ -23,6 +28,14 @@ fn main() -> ExitCode {
             ExitCode::FAILURE
         }
     }
+}
+
+fn run_bench() {
+    let start = Instant::now();
+    let nodes = lbf_chess::bench::bench();
+    let seconds = start.elapsed().as_secs_f64();
+    println!("nodes: {nodes}");
+    println!("nodes per second: {:.0}", nodes as f64 / seconds);
 }
 
 /// The FEN may come as one quoted argument or as separate ones.

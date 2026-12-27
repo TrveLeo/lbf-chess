@@ -3,7 +3,7 @@
 //! Checks and pins are worked out first, so every generated move is legal and
 //! nothing has to be played and taken back to verify it.
 
-use std::ops::Deref;
+use std::ops::{Deref, DerefMut};
 
 use crate::attacks;
 use crate::bitboard::Bitboard;
@@ -56,6 +56,12 @@ impl Deref for MoveList {
 
     fn deref(&self) -> &[Move] {
         &self.moves[..self.len]
+    }
+}
+
+impl DerefMut for MoveList {
+    fn deref_mut(&mut self) -> &mut [Move] {
+        &mut self.moves[..self.len]
     }
 }
 
