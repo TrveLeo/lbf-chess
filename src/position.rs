@@ -296,6 +296,12 @@ impl Position {
         self.hash = undo.hash;
     }
 
+    /// Whether a legal move captures or promotes, and so changes the material.
+    pub fn is_forcing(&self, mv: Move) -> bool {
+        self.piece_on(mv.to).is_some()
+            || matches!(mv.kind, MoveKind::EnPassant | MoveKind::Promotion(_))
+    }
+
     /// The hash computed from nothing; `hash` must always equal it.
     pub fn compute_hash(&self) -> u64 {
         let mut hash = zobrist::CASTLING[usize::from(self.castling.0)];

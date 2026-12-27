@@ -131,11 +131,75 @@ struct Search<'a, E, O> {
 }
 
 impl<E: Evaluator, O: MoveOrdering> Search<'_, E, O> {
+    /// Counts a visited position and returns whether the search must end.
+    fn count_node(&mut self) -> bool {
+        self.nodes += 1;
+        self.stopped |= self.nodes >= self.node_limit
+            || self.nodes.is_multiple_of(STOP_INTERVAL) && self.should_stop();
+        self.stopped
+    }
+
     fn should_stop(&self) -> bool {
         self.stop.load(Ordering::Relaxed)
             || self
                 .deadline
                 .is_some_and(|deadline| Instant::now() >= deadline)
+    }
+
+    /// The score of the current position if the game ends here.
+    fn finished(&self, moves: &[Move], ply: u32) -> Option<i32> {
+        if moves.is_empty() {
+            return Some(if self.game.position().in_check() {
+                ply as i32 - MATE
+            } else {
+                0
+            });
+        }
+        // At the root a move is needed even if the game is already a draw.
+        (ply > 0 && self.game.is_draw_by_rule()).then_some(0)
+    }
+
+    /// Quiescence search: continues only with captures and promotions until
+    /// the position is calm, so that no exchange is judged halfway.
+    fn settle(&mut self, ply: u32, mut alpha: i32, beta: i32) -> i32 {
+        if self.count_node() {
+            return 0;
+        }
+        let position = self.game.position();
+        let mut moves = position.legal_moves();
+        if let Some(score) = self.finished(&moves, ply) {
+            return score;
+        }
+
+        let in_check = position.in_check();
+        let mut best = -INFINITY;
+        if !in_check {
+            // Nobody is forced to capture, so the current evaluation is a
+            // lower bound. In check there is no such choice.
+            best = self.evaluator.evaluate(position);
+            if best >= beta {
+                return best;
+            }
+            alpha = alpha.max(best);
+        }
+        self.ordering.order(position, &mut moves, None);
+        for &mv in moves.iter() {
+            if !in_check && !self.game.position().is_forcing(mv) {
+                continue;
+            }
+            self.game.play(mv);
+            let score = -self.settle(ply + 1, -beta, -alpha);
+            self.game.take_back();
+            if self.stopped {
+                break;
+            }
+            best = best.max(score);
+            alpha = alpha.max(score);
+            if alpha >= beta {
+                break;
+            }
+        }
+        best
     }
 
     /// Returns the score for the side to move and leaves the expected line in
@@ -150,29 +214,16 @@ impl<E: Evaluator, O: MoveOrdering> Search<'_, E, O> {
         hint: Option<Move>,
         line: &mut Vec<Move>,
     ) -> i32 {
-        self.nodes += 1;
-        if self.nodes >= self.node_limit
-            || self.nodes.is_multiple_of(STOP_INTERVAL) && self.should_stop()
-        {
-            self.stopped = true;
+        if depth == 0 {
+            return self.settle(ply, alpha, beta);
+        }
+        if self.count_node() {
             return 0;
         }
-
         let position = self.game.position();
         let mut moves = position.legal_moves();
-        if moves.is_empty() {
-            return if position.in_check() {
-                ply as i32 - MATE
-            } else {
-                0
-            };
-        }
-        // At the root a move is needed even if the game is already a draw.
-        if ply > 0 && self.game.is_draw_by_rule() {
-            return 0;
-        }
-        if depth == 0 {
-            return self.evaluator.evaluate(position);
+        if let Some(score) = self.finished(&moves, ply) {
+            return score;
         }
         self.ordering.order(position, &mut moves, hint);
 
@@ -232,13 +283,18 @@ mod tests {
         if ply > 0 && game.is_draw_by_rule() {
             return 0;
         }
-        if depth == 0 {
-            return Material.evaluate(game.position());
-        }
-        let mut best = -INFINITY;
+        let calm = depth == 0 && !game.position().in_check();
+        let mut best = if calm {
+            Material.evaluate(game.position())
+        } else {
+            -INFINITY
+        };
         for &mv in moves.iter() {
+            if calm && !game.position().is_forcing(mv) {
+                continue;
+            }
             game.play(mv);
-            best = best.max(-full_search(game, depth - 1, ply + 1));
+            best = best.max(-full_search(game, depth.saturating_sub(1), ply + 1));
             game.take_back();
         }
         best
@@ -246,25 +302,44 @@ mod tests {
 
     #[test]
     fn pruning_does_not_change_the_score() {
-        for fen in [
-            crate::fen::START_FEN,
-            "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1",
-            "8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1",
-            "rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ - 1 8",
-            "k7/8/1K6/8/8/8/7Q/8 w - - 0 1",
-            "4k3/8/8/8/8/8/8/R3K3 w - - 98 80",
+        // Following every capture explodes where there are many of them, so
+        // these positions are calm and shallow.
+        for (fen, max_depth) in [
+            (crate::fen::START_FEN, 2),
+            ("8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1", 3),
+            ("4rrk1/pp3ppp/2p5/3p4/3P4/2P5/PP3PPP/R3R1K1 b - - 0 18", 2),
+            ("k7/8/1K6/8/8/8/7Q/8 w - - 0 1", 3),
+            ("4k3/8/8/8/8/8/8/R3K3 w - - 98 80", 3),
         ] {
-            for depth in 1..=4 {
+            for depth in 1..=max_depth {
                 let mut game = game(fen);
                 let expected = full_search(&mut game, depth, 0);
                 let report = run(&mut game, depth);
                 assert_eq!(report.score, expected, "{fen} depth {depth}");
-
-                let stop = AtomicBool::new(false);
-                let limits = Limits::depth(depth);
-                let sorted = search(&mut game, &limits, &Material, &CapturesFirst, &stop, |_| {});
-                assert_eq!(sorted.score, expected, "{fen} depth {depth}, sorted");
             }
+        }
+    }
+
+    #[test]
+    fn move_order_does_not_change_the_score() {
+        for fen in [
+            crate::fen::START_FEN,
+            "4rrk1/pp3ppp/2p5/3p4/3P4/2P5/PP3PPP/R3R1K1 b - - 0 18",
+            "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3",
+        ] {
+            let generated = run(&mut game(fen), 3);
+            let stop = AtomicBool::new(false);
+            let limits = Limits::depth(3);
+            let sorted = search(
+                &mut game(fen),
+                &limits,
+                &Material,
+                &CapturesFirst,
+                &stop,
+                |_| {},
+            );
+            assert_eq!(sorted.score, generated.score, "{fen}");
+            assert!(sorted.nodes < generated.nodes, "{fen}");
         }
     }
 
@@ -284,6 +359,15 @@ mod tests {
         }
         let lost = run(&mut game("7k/R7/8/8/8/8/8/1R2K3 b - - 0 1"), 4);
         assert_eq!(mate_in(lost.score), Some(-1));
+    }
+
+    #[test]
+    fn does_not_stop_in_the_middle_of_an_exchange() {
+        // The pawn on d5 is protected: taking it with the queen loses her.
+        let fen = "4k3/8/4p3/3p4/8/8/3Q4/3K4 w - - 0 1";
+        let report = run(&mut game(fen), 1);
+        assert_ne!(report.best.unwrap().to_string(), "d2d5");
+        assert_eq!(report.score, 700);
     }
 
     #[test]
