@@ -11,3 +11,6 @@ publish = false
 # Tests count millions of positions, so optimize them.
 [profile.test]
 opt-level = 3
+
+[dev-dependencies]
+cozy-chess = "0.3.4"
