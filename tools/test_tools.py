@@ -6,6 +6,7 @@ import tempfile
 import unittest
 
 import matches
+import replay
 import stats
 
 
@@ -88,6 +89,35 @@ class Options(unittest.TestCase):
             matches.option_settings({"Hash": 16, "History": True, "Killers": False}),
             ["option.Hash=16", "option.History=true", "option.Killers=false"],
         )
+
+
+class Replaying(unittest.TestCase):
+    def follow(self, moves):
+        return replay.steps(f'[Event "x"]\n\n{moves} 1-0\n')
+
+    def test_special_moves(self):
+        steps = self.follow(
+            "1. e4 {book} a6 {book} 2. e5 {book} d5 {book} 3. exd6 {+0.10/5 0.1s} "
+            "Bg4 {+0.20/5 0.1s} 4. dxc7 {0.00/5 0.1s} Nc6 {0.00/5 0.1s} "
+            "5. cxd8=N {+M3/5 0.2s} O-O-O {-M4/5 0.1s}"
+        )
+        self.assertNotIn("p", steps[4].board[24:40])  # Taken en passant.
+        self.assertEqual(steps[8].board[59], "N")
+        self.assertEqual(steps[9].board[56:], "..kr.bnr")
+        self.assertEqual(steps[9].squares, (60, 58))
+        # Scores are told by the side that moved and kept from White's side.
+        scores = [step.score for step in steps[3:6]]
+        self.assertEqual(scores, [None, 0.1, -0.2])
+        self.assertEqual(steps[9].score, float("inf"))
+
+    def test_pinned_pieces_are_not_mistaken(self):
+        # The knight on c3 is pinned by the bishop, so only the other can move.
+        steps = self.follow(
+            "1. d4 {book} e6 {book} 2. Nc3 {book} Bb4 {book} 3. Ne2 {book}"
+        )
+        self.assertEqual(steps[-1].squares, (6, 12))
+        with self.assertRaises(ValueError):
+            self.follow("1. Nd5 {book}")
 
 
 if __name__ == "__main__":

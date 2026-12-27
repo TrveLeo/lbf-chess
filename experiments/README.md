@@ -22,6 +22,8 @@ Cada pasta guarda um experimento: a pergunta, a configuração e o resultado, se
 
 4. Escreva a conclusão a partir de `result.json`, `elo.png` e `sprt.png`.
 
+Para acompanhar as partidas em uma janela, use `tools/watch.py` (precisa de PyGObject e GTK 3). Ela repete a última partida terminada, com a avaliação dada pelas próprias engines, sem atrapalhar o teste.
+
 É preciso ter Linux, Python 3.12, `matplotlib`, Rust e [fastchess](https://github.com/Disservin/fastchess).
 
 ## Como a força é medida
