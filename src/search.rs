@@ -64,7 +64,8 @@ impl Limits {
 }
 
 /// Searches one half-move ahead, then two, and so on until a limit is reached
-/// or `stop` becomes true. Calls `on_step` after each completed step.
+/// or `stop` becomes true. Calls `on_step` after each completed
+/// step, and after an interrupted one that changed the best move.
 pub fn search(
     game: &mut Game,
     limits: &Limits,
@@ -107,6 +108,10 @@ pub fn search(
             report.score = score;
         }
         if search.stopped {
+            // Tell the new choice, or the last line reported would be another.
+            if report.best != hint && report.depth > 0 {
+                on_step(&report);
+            }
             break;
         }
         report.score = score;
@@ -497,6 +502,7 @@ mod tests {
         );
         assert_eq!(report.nodes, 10_000);
         assert!(report.depth >= 2);
+        depths.dedup();
         assert_eq!(depths, (1..=report.depth).collect::<Vec<_>>());
 
         limits.nodes = None;
