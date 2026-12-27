@@ -9,6 +9,7 @@ Cada pasta guarda um experimento: a pergunta, a configuração e o resultado, se
 | [killer-moves](killer-moves/) | Vale tentar primeiro o lance que acabou de funcionar? | Em andamento |
 | [history](history/) | Vale lembrar quais lances costumam funcionar? | Em andamento |
 | [killers-e-history](killers-e-history/) | Juntos são melhores que separados? | Em andamento |
+| [killers-e-history-decisao](killers-e-history-decisao/) | Vale somar killer moves ao history? | Em andamento |
 
 ## Como funciona
 
