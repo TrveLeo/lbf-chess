@@ -3,7 +3,7 @@
 
 use std::sync::atomic::AtomicBool;
 
-use crate::engine;
+use crate::engine::{self, Techniques};
 use crate::game::Game;
 use crate::search::Limits;
 use crate::table::Table;
@@ -24,7 +24,7 @@ const POSITIONS: [&str; 10] = [
 ];
 
 /// Total of positions visited, with a transposition table of `megabytes`.
-pub fn bench(megabytes: usize) -> u64 {
+pub fn bench(megabytes: usize, techniques: Techniques) -> u64 {
     let mut table = Table::new(megabytes);
     let stop = AtomicBool::new(false);
     POSITIONS
@@ -33,7 +33,37 @@ pub fn bench(megabytes: usize) -> u64 {
             table.clear();
             let position = fen.parse().expect("bench positions are valid");
             let limits = Limits::depth(DEPTH);
-            engine::think(&mut Game::new(position), &limits, &mut table, &stop, |_| {}).nodes
+            let mut game = Game::new(position);
+            engine::think(&mut game, &limits, techniques, &mut table, &stop, |_| {}).nodes
         })
         .sum()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Released version 1.0.0 visits this many. New techniques must not change
+    /// the engine while they are off.
+    #[test]
+    fn without_techniques_the_engine_is_the_released_one() {
+        assert_eq!(bench(engine::DEFAULT_HASH, Techniques::default()), 942_344);
+    }
+
+    #[test]
+    fn techniques_give_repeatable_results() {
+        let mut totals = vec![bench(16, Techniques::default())];
+        for (killers, history) in [(true, false), (false, true), (true, true)] {
+            let techniques = Techniques { killers, history };
+            totals.push(bench(16, techniques));
+            assert_eq!(totals.last(), Some(&bench(16, techniques)));
+        }
+        totals.sort();
+        totals.dedup();
+        assert_eq!(
+            totals.len(),
+            4,
+            "each combination should search differently"
+        );
+    }
 }

@@ -50,6 +50,14 @@ def find_fastchess(parser, name):
     return path
 
 
+def option_settings(options):
+    """fastchess settings for UCI options, which spell booleans in lower case."""
+    return [
+        f"option.{name}={str(value).lower() if isinstance(value, bool) else value}"
+        for name, value in options.items()
+    ]
+
+
 def command(fastchess, engines, rounds, seed, openings, games_file, cpus=None, sprt=None):
     """`engines` are two (name, binary, extra settings); the first is the new one.
 

@@ -28,6 +28,7 @@ import plot
 import stats
 
 BUILDS = matches.ROOT / "target/revisions"
+BENCH_HASH = 16  # What the engine uses when not told otherwise.
 
 
 def build(revision):
@@ -54,8 +55,17 @@ def settings(engine, common):
     options = {"Hash": common["hash"], **engine.get("options", {})}
     return [
         f"tc={engine.get('tc', common['tc'])}",
-        *(f"option.{name}={value}" for name, value in options.items()),
+        *matches.option_settings(options),
     ]
+
+
+def bench(binary, engine):
+    """Node count that identifies the engine with its techniques switched on."""
+    options = engine.get("options", {})
+    techniques = [name for name, value in options.items() if value is True]
+    # Older versions do not know techniques, so name them only when needed.
+    arguments = [str(BENCH_HASH), *techniques] if techniques else []
+    return int(matches.output(binary, "bench", *arguments).split()[1])
 
 
 def fastchess_verdict(log):
@@ -94,7 +104,8 @@ def main():
                 "name": side["name"],
                 "revision": side["revision"],
                 "commit": commit,
-                "bench": int(matches.output(binary, "bench").split()[1]),
+                "options": side.get("options", {}),
+                "bench": bench(binary, side),
                 "sha256": matches.sha256(binary),
             }
         )

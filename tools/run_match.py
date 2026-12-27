@@ -22,6 +22,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--new", type=pathlib.Path, required=True)
     parser.add_argument("--base", type=pathlib.Path, required=True)
+    parser.add_argument(
+        "--new-options", nargs="*", default=[], metavar="NAME=VALUE",
+        help="UCI options of the new engine only, e.g. History=true",
+    )  # fmt: skip
     parser.add_argument("--games", type=int, default=200, help="even number")
     parser.add_argument("--out", type=pathlib.Path, required=True, help="new folder")
     parser.add_argument("--depth", type=int, help="fixed depth instead of a clock")
@@ -41,12 +45,16 @@ def main():
     names = [matches.output(binary).splitlines()[0] for binary in binaries]
     if names[0] == names[1]:
         names = [f"{names[0]} (A)", f"{names[1]} (B)"]
+    new_options = [f"option.{option}" for option in args.new_options]
     limit = f"depth={args.depth}" if args.depth else f"tc={args.tc}"
     args.out.mkdir(parents=True)  # Never overwrite an earlier match.
     games_file = args.out.resolve() / "games.pgn"
     line = matches.command(
         fastchess,
-        [(name, binary, [limit]) for name, binary in zip(names, binaries)],
+        [
+            (names[0], binaries[0], [limit, *new_options]),
+            (names[1], binaries[1], [limit]),
+        ],
         rounds=args.games // 2,
         seed=args.seed,
         openings=args.openings.resolve(),

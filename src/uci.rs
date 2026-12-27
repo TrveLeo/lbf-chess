@@ -6,7 +6,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
-use crate::engine::{self, DEFAULT_HASH};
+use crate::engine::{self, DEFAULT_HASH, Techniques};
 use crate::game::Game;
 use crate::position::Position;
 use crate::search::{Limits, MAX_DEPTH, Report, mate_in};
@@ -18,6 +18,7 @@ use crate::types::Color;
 pub fn run(input: impl BufRead) {
     let mut game = Game::new(Position::start());
     let mut worker = Worker::Idle(Table::new(DEFAULT_HASH));
+    let mut techniques = Techniques::default();
 
     for line in input.lines() {
         let Ok(line) = line else { break };
@@ -30,6 +31,9 @@ pub fn run(input: impl BufRead) {
                 println!("id name {}", crate::ENGINE_ID);
                 println!("id author the LBF Chess authors");
                 println!("option name Hash type spin default {DEFAULT_HASH} min 1 max {MAX_HASH}");
+                for name in Techniques::NAMES {
+                    println!("option name {name} type check default false");
+                }
                 println!("uciok");
             }
             "isready" => println!("readyok"),
@@ -37,6 +41,9 @@ pub fn run(input: impl BufRead) {
                 if let Some(megabytes) = parse_hash(args) {
                     worker.stop();
                     worker = Worker::Idle(Table::new(megabytes));
+                } else {
+                    // Applies from the next search on.
+                    set_technique(args, &mut techniques);
                 }
             }
             "ucinewgame" => {
@@ -49,7 +56,7 @@ pub fn run(input: impl BufRead) {
             },
             "go" => {
                 let go = Go::parse(args, game.position().side_to_move());
-                worker = worker.search(game.clone(), go);
+                worker = worker.search(game.clone(), go, techniques);
             }
             "stop" => worker.stop(),
             "quit" => break,
@@ -68,6 +75,16 @@ fn parse_hash(args: &[&str]) -> Option<usize> {
             Some(size.parse::<usize>().ok()?.clamp(1, MAX_HASH))
         }
         _ => None,
+    }
+}
+
+/// Reads `name <technique> value <true | false>` and ignores anything else.
+fn set_technique(args: &[&str], techniques: &mut Techniques) {
+    if let ["name", option, "value", value] = args
+        && let Some(switch) = techniques.switch(option)
+        && let Ok(value) = value.parse()
+    {
+        *switch = value;
     }
 }
 
@@ -128,7 +145,7 @@ enum Worker {
 }
 
 impl Worker {
-    fn search(mut self, mut game: Game, go: Go) -> Worker {
+    fn search(mut self, mut game: Game, go: Go, techniques: Techniques) -> Worker {
         self.stop();
         let Worker::Idle(mut table) = self else {
             unreachable!("a stopped worker is idle");
@@ -137,9 +154,9 @@ impl Worker {
         let flag = Arc::clone(&stop);
         let thread = thread::spawn(move || {
             let start = Instant::now();
-            let report = engine::think(&mut game, &go.limits, &mut table, &flag, |step| {
-                println!("{}", info(step, start.elapsed()));
-            });
+            let on_step = |step: &Report| println!("{}", info(step, start.elapsed()));
+            let limits = &go.limits;
+            let report = engine::think(&mut game, limits, techniques, &mut table, &flag, on_step);
             while go.infinite && !flag.load(Ordering::Relaxed) {
                 thread::sleep(Duration::from_millis(5));
             }
@@ -263,6 +280,17 @@ mod tests {
         ] {
             assert_eq!(parse_hash(&words(text)), expected, "{text}");
         }
+    }
+
+    #[test]
+    fn switches_techniques() {
+        let mut techniques = Techniques::default();
+        set_technique(&words("name Killers value true"), &mut techniques);
+        set_technique(&words("name History value maybe"), &mut techniques);
+        set_technique(&words("name Threads value true"), &mut techniques);
+        assert!(techniques.killers && !techniques.history);
+        set_technique(&words("name killers value false"), &mut techniques);
+        assert_eq!(techniques, Techniques::default());
     }
 
     #[test]

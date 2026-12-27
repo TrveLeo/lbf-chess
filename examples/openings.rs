@@ -50,7 +50,7 @@ fn random_opening(state: &mut u64) -> Option<(Position, Vec<String>)> {
         &mut game,
         &CHECK_LIMITS,
         &Material,
-        &CapturesFirst,
+        &mut CapturesFirst,
         &mut Table::new(0),
         &stop,
         |_| {},

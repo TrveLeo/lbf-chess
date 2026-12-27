@@ -1,11 +1,11 @@
 use std::process::ExitCode;
 use std::time::Instant;
 
-use lbf_chess::engine::DEFAULT_HASH;
+use lbf_chess::engine::{DEFAULT_HASH, Techniques};
 use lbf_chess::perft::divide;
 use lbf_chess::position::Position;
 
-const USAGE: &str = "usage: lbf-chess [bench [hash MB] | perft <depth> [fen]]";
+const USAGE: &str = "usage: lbf-chess [bench [hash MB [technique...]] | perft <depth> [fen]]";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -29,13 +29,18 @@ fn main() -> ExitCode {
 }
 
 fn run_bench(args: &[String]) -> Result<(), String> {
-    let megabytes = match args {
-        [] => DEFAULT_HASH,
-        [size] => size.parse().map_err(|_| USAGE)?,
-        _ => return Err(USAGE.to_string()),
+    let (megabytes, names) = match args.split_first() {
+        None => (DEFAULT_HASH, args),
+        Some((size, names)) => (size.parse().map_err(|_| USAGE)?, names),
     };
+    let mut techniques = Techniques::default();
+    for name in names {
+        *techniques
+            .switch(name)
+            .ok_or_else(|| format!("unknown technique: {name}"))? = true;
+    }
     let start = Instant::now();
-    let nodes = lbf_chess::bench::bench(megabytes);
+    let nodes = lbf_chess::bench::bench(megabytes, techniques);
     let seconds = start.elapsed().as_secs_f64();
     println!("nodes: {nodes}");
     println!("nodes per second: {:.0}", nodes as f64 / seconds);

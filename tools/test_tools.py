@@ -82,5 +82,13 @@ class Reading(unittest.TestCase):
         self.assertEqual(results.problems, {"time forfeit": 1})
 
 
+class Options(unittest.TestCase):
+    def test_booleans_are_written_as_uci_expects(self):
+        self.assertEqual(
+            matches.option_settings({"Hash": 16, "History": True, "Killers": False}),
+            ["option.Hash=16", "option.History=true", "option.Killers=false"],
+        )
+
+
 if __name__ == "__main__":
     unittest.main()

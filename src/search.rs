@@ -70,7 +70,7 @@ pub fn search(
     game: &mut Game,
     limits: &Limits,
     evaluator: &impl Evaluator,
-    ordering: &impl MoveOrdering,
+    ordering: &mut impl MoveOrdering,
     table: &mut Table,
     stop: &AtomicBool,
     mut on_step: impl FnMut(&Report),
@@ -132,7 +132,7 @@ pub fn search(
 struct Search<'a, E, O> {
     game: &'a mut Game,
     evaluator: &'a E,
-    ordering: &'a O,
+    ordering: &'a mut O,
     table: &'a mut Table,
     stop: &'a AtomicBool,
     node_limit: u64,
@@ -193,7 +193,7 @@ impl<E: Evaluator, O: MoveOrdering> Search<'_, E, O> {
             }
             alpha = alpha.max(best);
         }
-        self.ordering.order(position, &mut moves, None);
+        self.ordering.order_settling(position, &mut moves);
         for &mv in moves.iter() {
             if !in_check && !self.game.position().is_forcing(mv) {
                 continue;
@@ -251,13 +251,13 @@ impl<E: Evaluator, O: MoveOrdering> Search<'_, E, O> {
             }
         }
         let hint = hint.or(known.and_then(|entry| entry.best));
-        self.ordering.order(position, &mut moves, hint);
+        self.ordering.order(position, &mut moves, hint, ply);
 
         let first_alpha = alpha;
         let mut best = -INFINITY;
         let mut best_move = None;
         let mut child_line = Vec::new();
-        for &mv in moves.iter() {
+        for (index, &mv) in moves.iter().enumerate() {
             child_line.clear();
             self.game.play(mv);
             let score = -self.visit(depth - 1, ply + 1, -beta, -alpha, None, &mut child_line);
@@ -273,6 +273,8 @@ impl<E: Evaluator, O: MoveOrdering> Search<'_, E, O> {
                 line.push(mv);
                 line.append(&mut child_line);
                 if alpha >= beta {
+                    let position = self.game.position();
+                    self.ordering.learn(position, &moves[..=index], depth, ply);
                     break;
                 }
             }
@@ -312,7 +314,7 @@ mod tests {
             game,
             &limits,
             &Material,
-            &GenerationOrder,
+            &mut GenerationOrder,
             &mut Table::new(0),
             &stop,
             |_| {},
@@ -387,7 +389,7 @@ mod tests {
                 &mut game(fen),
                 &limits,
                 &Material,
-                &CapturesFirst,
+                &mut CapturesFirst,
                 &mut Table::new(0),
                 &stop,
                 |_| {},
@@ -408,7 +410,7 @@ mod tests {
                 &mut game(fen),
                 &limits,
                 &Material,
-                &CapturesFirst,
+                &mut CapturesFirst,
                 &mut table,
                 &stop,
                 |_| {},
@@ -474,7 +476,7 @@ mod tests {
             &mut game,
             &limits,
             &Material,
-            &GenerationOrder,
+            &mut GenerationOrder,
             &mut Table::new(0),
             &stop,
             |_| {},
@@ -495,7 +497,7 @@ mod tests {
             &mut game,
             &limits,
             &Material,
-            &GenerationOrder,
+            &mut GenerationOrder,
             &mut Table::new(0),
             &stop,
             |step| depths.push(step.depth),
@@ -512,7 +514,7 @@ mod tests {
             &mut game,
             &limits,
             &Material,
-            &GenerationOrder,
+            &mut GenerationOrder,
             &mut Table::new(0),
             &stop,
             |_| {},
