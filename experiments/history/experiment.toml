@@ -1,0 +1,20 @@
+[new]
+name = "history"
+revision = "65f0af05467acdaf29f901d6c34e522718e60389"
+options = { History = true }
+
+[base]
+name = "sem técnicas"
+revision = "65f0af05467acdaf29f901d6c34e522718e60389"
+
+[test]
+tc = "5+0.05"   # segundos por lado + segundos por lance
+hash = 16       # MB por engine
+seed = 3        # sorteio das aberturas
+
+[sprt]
+elo0 = 0
+elo1 = 10
+alpha = 0.05
+beta = 0.05
+max_games = 10000
