@@ -1,9 +1,9 @@
-//! Prints random starting positions for test games, one FEN per line.
+//! Prints random openings for test games as PGN.
 //!
 //! Usage: cargo run --release --example openings -- <count> <seed>
 //!
-//! Each position comes from 8 random half-moves. Positions where a shallow
-//! search wins more than a pawn for either side are skipped.
+//! Each opening is 8 random half-moves. Openings where a shallow search wins
+//! more than a pawn for either side are skipped.
 
 use std::collections::HashSet;
 use std::sync::atomic::AtomicBool;
@@ -12,6 +12,7 @@ use lbf_chess::eval::Material;
 use lbf_chess::game::{Game, Status};
 use lbf_chess::ordering::GenerationOrder;
 use lbf_chess::position::Position;
+use lbf_chess::san::san;
 use lbf_chess::search::search;
 
 const PLIES: usize = 8;
@@ -27,21 +28,25 @@ fn random(state: &mut u64) -> u64 {
     z ^ (z >> 31)
 }
 
-fn random_opening(state: &mut u64) -> Option<Position> {
+/// Returns the final position and the moves that lead to it.
+fn random_opening(state: &mut u64) -> Option<(Position, Vec<String>)> {
     let mut game = Game::new(Position::start());
+    let mut line = Vec::new();
     for _ in 0..PLIES {
         let moves = game.position().legal_moves();
         if moves.is_empty() {
             return None;
         }
-        game.play(moves[(random(state) % moves.len() as u64) as usize]);
+        let mv = moves[(random(state) % moves.len() as u64) as usize];
+        line.push(san(game.position(), mv));
+        game.play(mv);
     }
     if game.status() != Status::Ongoing || game.position().in_check() {
         return None;
     }
     let stop = AtomicBool::new(false);
     let report = search(&mut game, CHECK_DEPTH, &Material, &GenerationOrder, &stop);
-    (report.score.abs() <= MAX_IMBALANCE).then(|| game.position().clone())
+    (report.score.abs() <= MAX_IMBALANCE).then(|| (game.position().clone(), line))
 }
 
 fn main() {
@@ -54,10 +59,15 @@ fn main() {
     };
     let mut seen = HashSet::new();
     while (seen.len() as u64) < count {
-        if let Some(position) = random_opening(&mut state)
+        if let Some((position, line)) = random_opening(&mut state)
             && seen.insert(position.hash())
         {
-            println!("{position}");
+            println!("[Event \"Opening {}\"]", seen.len());
+            println!("[Result \"*\"]\n");
+            for (number, pair) in line.chunks(2).enumerate() {
+                print!("{}. {} ", number + 1, pair.join(" "));
+            }
+            println!("*\n");
         }
     }
 }

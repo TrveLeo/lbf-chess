@@ -1,0 +1,2500 @@
+[Event "Opening 1"]
+[Result "*"]
+
+1. a3 h6 2. g4 e5 3. Nf3 a6 4. b3 h5 *
+
+[Event "Opening 2"]
+[Result "*"]
+
+1. Na3 d5 2. g3 Nc6 3. e4 e5 4. Nb5 Be6 *
+
+[Event "Opening 3"]
+[Result "*"]
+
+1. f3 Nc6 2. h3 Na5 3. d4 a6 4. Kf2 e6 *
+
+[Event "Opening 4"]
+[Result "*"]
+
+1. Nh3 h6 2. b3 Nc6 3. g3 d6 4. a3 Bf5 *
+
+[Event "Opening 5"]
+[Result "*"]
+
+1. e3 g5 2. a4 c5 3. f4 c4 4. e4 Qa5 *
+
+[Event "Opening 6"]
+[Result "*"]
+
+1. Nf3 h6 2. e3 c5 3. Nh4 Nc6 4. b4 c4 *
+
+[Event "Opening 7"]
+[Result "*"]
+
+1. h3 h5 2. b4 Nf6 3. c4 g5 4. e4 Bh6 *
+
+[Event "Opening 8"]
+[Result "*"]
+
+1. Nh3 e5 2. g4 g5 3. e3 Nf6 4. Ke2 Bc5 *
+
+[Event "Opening 9"]
+[Result "*"]
+
+1. h4 e5 2. Nh3 d6 3. e4 f6 4. d4 Qe7 *
+
+[Event "Opening 10"]
+[Result "*"]
+
+1. a3 f6 2. Ra2 Nc6 3. h4 Rb8 4. e3 d6 *
+
+[Event "Opening 11"]
+[Result "*"]
+
+1. c3 g6 2. f3 h6 3. b3 Nf6 4. Kf2 a5 *
+
+[Event "Opening 12"]
+[Result "*"]
+
+1. a4 Na6 2. Nf3 d5 3. d4 Nb8 4. Be3 Nh6 *
+
+[Event "Opening 13"]
+[Result "*"]
+
+1. a3 a5 2. d4 g5 3. f3 e6 4. Bd2 Ra7 *
+
+[Event "Opening 14"]
+[Result "*"]
+
+1. e3 h6 2. Qh5 b5 3. g4 d6 4. b4 Rh7 *
+
+[Event "Opening 15"]
+[Result "*"]
+
+1. d4 h5 2. e4 Nh6 3. Qd3 Ng4 4. Kd1 d6 *
+
+[Event "Opening 16"]
+[Result "*"]
+
+1. a3 g5 2. e4 Bg7 3. b3 d5 4. b4 Nf6 *
+
+[Event "Opening 17"]
+[Result "*"]
+
+1. Nf3 Nh6 2. g4 e5 3. h3 f5 4. Nh2 Qh4 *
+
+[Event "Opening 18"]
+[Result "*"]
+
+1. e3 Na6 2. e4 b6 3. a3 d5 4. Qg4 f6 *
+
+[Event "Opening 19"]
+[Result "*"]
+
+1. f4 g5 2. Nc3 e5 3. Ne4 c6 4. e3 gxf4 *
+
+[Event "Opening 20"]
+[Result "*"]
+
+1. a4 e5 2. h4 Na6 3. c4 g6 4. Nf3 h6 *
+
+[Event "Opening 21"]
+[Result "*"]
+
+1. Nc3 e6 2. Rb1 Nh6 3. Ne4 Bb4 4. a4 d6 *
+
+[Event "Opening 22"]
+[Result "*"]
+
+1. d3 h6 2. b4 c5 3. a3 b6 4. Ra2 f6 *
+
+[Event "Opening 23"]
+[Result "*"]
+
+1. g3 d5 2. Bh3 f6 3. d4 b5 4. g4 Nd7 *
+
+[Event "Opening 24"]
+[Result "*"]
+
+1. d4 d5 2. Nd2 Qd6 3. Nh3 Kd8 4. f4 Qb6 *
+
+[Event "Opening 25"]
+[Result "*"]
+
+1. b4 g5 2. Ba3 a6 3. f4 h5 4. h4 Nf6 *
+
+[Event "Opening 26"]
+[Result "*"]
+
+1. a4 g6 2. b4 a5 3. Nc3 Na6 4. d3 Ra7 *
+
+[Event "Opening 27"]
+[Result "*"]
+
+1. Nh3 c6 2. d3 a6 3. Bd2 e6 4. f4 Ba3 *
+
+[Event "Opening 28"]
+[Result "*"]
+
+1. Nh3 c6 2. Nc3 g5 3. a3 Bg7 4. Nf4 Qa5 *
+
+[Event "Opening 29"]
+[Result "*"]
+
+1. g4 c5 2. Nh3 g6 3. d3 e5 4. a3 e4 *
+
+[Event "Opening 30"]
+[Result "*"]
+
+1. Na3 g5 2. f3 f6 3. d4 b6 4. e3 d5 *
+
+[Event "Opening 31"]
+[Result "*"]
+
+1. f3 a6 2. d3 d5 3. b4 f5 4. f4 b5 *
+
+[Event "Opening 32"]
+[Result "*"]
+
+1. Nf3 e5 2. e3 Qe7 3. b3 g5 4. d3 Nf6 *
+
+[Event "Opening 33"]
+[Result "*"]
+
+1. Nh3 d5 2. b4 a5 3. Ng1 Nc6 4. f4 g6 *
+
+[Event "Opening 34"]
+[Result "*"]
+
+1. h4 c5 2. Nh3 d5 3. Ng5 Qb6 4. Nh3 Qc6 *
+
+[Event "Opening 35"]
+[Result "*"]
+
+1. f3 g6 2. a4 f5 3. c4 b5 4. Qb3 b4 *
+
+[Event "Opening 36"]
+[Result "*"]
+
+1. Nh3 b5 2. Ng5 f6 3. e4 c5 4. Nf3 Nh6 *
+
+[Event "Opening 37"]
+[Result "*"]
+
+1. b3 f6 2. c3 f5 3. Ba3 e5 4. Bb2 Nf6 *
+
+[Event "Opening 38"]
+[Result "*"]
+
+1. f4 a6 2. Nh3 f5 3. Nf2 d6 4. Nc3 Kf7 *
+
+[Event "Opening 39"]
+[Result "*"]
+
+1. a3 f6 2. d4 e6 3. Nf3 Qe7 4. d5 e5 *
+
+[Event "Opening 40"]
+[Result "*"]
+
+1. b3 e5 2. d3 f6 3. Be3 e4 4. b4 a5 *
+
+[Event "Opening 41"]
+[Result "*"]
+
+1. b3 b5 2. Nh3 a5 3. Ng5 h5 4. a4 e6 *
+
+[Event "Opening 42"]
+[Result "*"]
+
+1. Nc3 a6 2. Nf3 Ra7 3. e3 Nh6 4. Ne4 a5 *
+
+[Event "Opening 43"]
+[Result "*"]
+
+1. f3 c6 2. e4 h6 3. g3 Rh7 4. d3 a5 *
+
+[Event "Opening 44"]
+[Result "*"]
+
+1. h4 a6 2. e4 Ra7 3. Bb5 f5 4. Na3 fxe4 *
+
+[Event "Opening 45"]
+[Result "*"]
+
+1. d3 c5 2. e4 Qb6 3. e5 g6 4. Bf4 Qd8 *
+
+[Event "Opening 46"]
+[Result "*"]
+
+1. f4 h6 2. Nh3 Na6 3. Kf2 f6 4. a3 c5 *
+
+[Event "Opening 47"]
+[Result "*"]
+
+1. c4 Na6 2. Nh3 g6 3. d3 d6 4. Na3 Nh6 *
+
+[Event "Opening 48"]
+[Result "*"]
+
+1. d3 h6 2. Be3 c6 3. Qd2 Qc7 4. Qb4 e6 *
+
+[Event "Opening 49"]
+[Result "*"]
+
+1. h4 h5 2. b3 g5 3. Ba3 Nc6 4. f3 Nf6 *
+
+[Event "Opening 50"]
+[Result "*"]
+
+1. f3 d5 2. h4 Bd7 3. Kf2 Nh6 4. Nh3 b6 *
+
+[Event "Opening 51"]
+[Result "*"]
+
+1. Na3 d5 2. e3 a5 3. g4 c6 4. Rb1 Bd7 *
+
+[Event "Opening 52"]
+[Result "*"]
+
+1. Nc3 h6 2. Na4 a6 3. d4 b6 4. g4 e5 *
+
+[Event "Opening 53"]
+[Result "*"]
+
+1. b3 Nf6 2. d3 e6 3. e3 Rg8 4. g3 a6 *
+
+[Event "Opening 54"]
+[Result "*"]
+
+1. b4 Nc6 2. h3 Rb8 3. Nc3 Nh6 4. Nb1 Nxb4 *
+
+[Event "Opening 55"]
+[Result "*"]
+
+1. f4 Nc6 2. d3 Na5 3. Be3 Rb8 4. b3 Nc6 *
+
+[Event "Opening 56"]
+[Result "*"]
+
+1. c4 Nf6 2. b4 d5 3. Qc2 e5 4. Nh3 Ng4 *
+
+[Event "Opening 57"]
+[Result "*"]
+
+1. d3 h5 2. Nf3 Rh7 3. Ng5 a5 4. Nf3 c5 *
+
+[Event "Opening 58"]
+[Result "*"]
+
+1. b3 e5 2. c3 f5 3. h3 c5 4. Ba3 b5 *
+
+[Event "Opening 59"]
+[Result "*"]
+
+1. a3 Nh6 2. b3 Na6 3. Ra2 Ng8 4. e3 Nc5 *
+
+[Event "Opening 60"]
+[Result "*"]
+
+1. e3 Nf6 2. Nf3 b6 3. Qe2 Nd5 4. Nh4 b5 *
+
+[Event "Opening 61"]
+[Result "*"]
+
+1. Nf3 h6 2. Na3 f6 3. g4 b5 4. Bg2 f5 *
+
+[Event "Opening 62"]
+[Result "*"]
+
+1. c3 f5 2. b3 d6 3. g3 b6 4. a4 Na6 *
+
+[Event "Opening 63"]
+[Result "*"]
+
+1. f3 h5 2. h4 e6 3. c3 f6 4. b3 f5 *
+
+[Event "Opening 64"]
+[Result "*"]
+
+1. f4 b5 2. a4 f5 3. Nc3 Bb7 4. g4 d6 *
+
+[Event "Opening 65"]
+[Result "*"]
+
+1. e3 b6 2. e4 Bb7 3. f3 d6 4. Ne2 Nf6 *
+
+[Event "Opening 66"]
+[Result "*"]
+
+1. h4 f5 2. c3 Nh6 3. h5 b5 4. d3 c6 *
+
+[Event "Opening 67"]
+[Result "*"]
+
+1. g3 f6 2. Na3 f5 3. d3 a5 4. Bh3 b6 *
+
+[Event "Opening 68"]
+[Result "*"]
+
+1. Nh3 e5 2. Nf4 g6 3. c4 Nc6 4. Qb3 Nf6 *
+
+[Event "Opening 69"]
+[Result "*"]
+
+1. Nc3 Na6 2. Nb5 h5 3. f3 d5 4. c4 g5 *
+
+[Event "Opening 70"]
+[Result "*"]
+
+1. h3 g6 2. h4 Bg7 3. Rh3 Be5 4. Nf3 d6 *
+
+[Event "Opening 71"]
+[Result "*"]
+
+1. Na3 b5 2. b4 e6 3. d4 c5 4. Bb2 d5 *
+
+[Event "Opening 72"]
+[Result "*"]
+
+1. Nh3 f5 2. d4 d6 3. Bg5 Nc6 4. Be3 Kd7 *
+
+[Event "Opening 73"]
+[Result "*"]
+
+1. a3 g5 2. Nf3 b6 3. Nh4 a5 4. b4 c5 *
+
+[Event "Opening 74"]
+[Result "*"]
+
+1. e4 g6 2. Nf3 a5 3. Rg1 b6 4. Nd4 e5 *
+
+[Event "Opening 75"]
+[Result "*"]
+
+1. d3 Na6 2. a3 b5 3. Nh3 g5 4. Rg1 h5 *
+
+[Event "Opening 76"]
+[Result "*"]
+
+1. a3 Nc6 2. d3 g5 3. Bf4 Bh6 4. f3 g4 *
+
+[Event "Opening 77"]
+[Result "*"]
+
+1. f3 h6 2. Nc3 f5 3. g3 Kf7 4. Nb1 b6 *
+
+[Event "Opening 78"]
+[Result "*"]
+
+1. Nh3 h5 2. a4 a5 3. Rg1 Ra7 4. Rh1 f6 *
+
+[Event "Opening 79"]
+[Result "*"]
+
+1. Nh3 Nh6 2. Na3 Nf5 3. Ng1 c5 4. Rb1 g5 *
+
+[Event "Opening 80"]
+[Result "*"]
+
+1. b3 c5 2. h3 f5 3. Nf3 b6 4. Nh4 d5 *
+
+[Event "Opening 81"]
+[Result "*"]
+
+1. Nf3 e5 2. e3 a5 3. h4 Nc6 4. c4 Bd6 *
+
+[Event "Opening 82"]
+[Result "*"]
+
+1. Nc3 g6 2. d3 e6 3. Nb5 c6 4. c3 Nh6 *
+
+[Event "Opening 83"]
+[Result "*"]
+
+1. e3 Nf6 2. b4 h5 3. Ne2 e5 4. Rg1 c6 *
+
+[Event "Opening 84"]
+[Result "*"]
+
+1. Nh3 a5 2. a4 Na6 3. Ng1 h6 4. Nc3 e6 *
+
+[Event "Opening 85"]
+[Result "*"]
+
+1. h3 c6 2. a4 c5 3. e3 Nf6 4. Qf3 g5 *
+
+[Event "Opening 86"]
+[Result "*"]
+
+1. g3 Nf6 2. a4 h5 3. c3 c5 4. g4 Nc6 *
+
+[Event "Opening 87"]
+[Result "*"]
+
+1. f4 h6 2. d4 Na6 3. Nc3 b6 4. Nh3 Nb8 *
+
+[Event "Opening 88"]
+[Result "*"]
+
+1. c3 g5 2. d3 Bh6 3. e4 b5 4. h4 e5 *
+
+[Event "Opening 89"]
+[Result "*"]
+
+1. e3 c5 2. Nh3 Nc6 3. d3 Nh6 4. Nd2 d5 *
+
+[Event "Opening 90"]
+[Result "*"]
+
+1. c4 Nc6 2. e4 Ne5 3. b4 g6 4. Nh3 a6 *
+
+[Event "Opening 91"]
+[Result "*"]
+
+1. f4 f5 2. d4 h6 3. h3 b6 4. a4 d6 *
+
+[Event "Opening 92"]
+[Result "*"]
+
+1. f4 c6 2. c4 h6 3. b3 Qc7 4. c5 Rh7 *
+
+[Event "Opening 93"]
+[Result "*"]
+
+1. c4 g6 2. Nh3 Na6 3. d3 b5 4. Nc3 Nb4 *
+
+[Event "Opening 94"]
+[Result "*"]
+
+1. a3 d5 2. c3 Nf6 3. g3 e5 4. h3 Bd6 *
+
+[Event "Opening 95"]
+[Result "*"]
+
+1. e4 a6 2. a4 Nf6 3. b3 Ra7 4. Qg4 b6 *
+
+[Event "Opening 96"]
+[Result "*"]
+
+1. Nf3 h6 2. h4 d5 3. b3 g6 4. e3 Na6 *
+
+[Event "Opening 97"]
+[Result "*"]
+
+1. b4 h5 2. Nf3 Nh6 3. d3 g6 4. a4 g5 *
+
+[Event "Opening 98"]
+[Result "*"]
+
+1. a4 c5 2. a5 d5 3. f4 Bd7 4. h4 h5 *
+
+[Event "Opening 99"]
+[Result "*"]
+
+1. c4 h5 2. d3 g6 3. Qc2 a6 4. b3 b5 *
+
+[Event "Opening 100"]
+[Result "*"]
+
+1. f4 Na6 2. c3 f6 3. Nf3 h5 4. b4 Rb8 *
+
+[Event "Opening 101"]
+[Result "*"]
+
+1. b3 b6 2. a4 b5 3. e4 g6 4. e5 h5 *
+
+[Event "Opening 102"]
+[Result "*"]
+
+1. Nc3 e6 2. h3 Ke7 3. d3 Nh6 4. Ne4 b5 *
+
+[Event "Opening 103"]
+[Result "*"]
+
+1. e4 f5 2. f4 Nh6 3. h3 a6 4. Bd3 d5 *
+
+[Event "Opening 104"]
+[Result "*"]
+
+1. Na3 Nc6 2. c4 h5 3. c5 b5 4. Qc2 b4 *
+
+[Event "Opening 105"]
+[Result "*"]
+
+1. Nf3 a6 2. c4 g5 3. Na3 g4 4. Ng1 Nc6 *
+
+[Event "Opening 106"]
+[Result "*"]
+
+1. Nf3 e6 2. Nd4 e5 3. f4 a5 4. c3 Qe7 *
+
+[Event "Opening 107"]
+[Result "*"]
+
+1. c3 a5 2. Nf3 c6 3. c4 b5 4. Ng1 e5 *
+
+[Event "Opening 108"]
+[Result "*"]
+
+1. Nh3 a5 2. f4 Ra6 3. g4 g6 4. a3 Rc6 *
+
+[Event "Opening 109"]
+[Result "*"]
+
+1. g4 c5 2. c4 h6 3. b3 Qc7 4. f4 b5 *
+
+[Event "Opening 110"]
+[Result "*"]
+
+1. f4 Na6 2. b4 f6 3. h4 d5 4. f5 e6 *
+
+[Event "Opening 111"]
+[Result "*"]
+
+1. e4 a6 2. Nc3 b5 3. Nf3 h5 4. Rb1 c6 *
+
+[Event "Opening 112"]
+[Result "*"]
+
+1. b4 f5 2. Nf3 c5 3. d4 b5 4. Nc3 a5 *
+
+[Event "Opening 113"]
+[Result "*"]
+
+1. f3 a6 2. Na3 c6 3. e4 b6 4. c3 d6 *
+
+[Event "Opening 114"]
+[Result "*"]
+
+1. g3 f5 2. c3 h6 3. e4 c6 4. Qc2 Rh7 *
+
+[Event "Opening 115"]
+[Result "*"]
+
+1. g3 d6 2. f3 h5 3. Nh3 Rh7 4. Rg1 c5 *
+
+[Event "Opening 116"]
+[Result "*"]
+
+1. Nc3 f6 2. b4 d6 3. Nf3 Kd7 4. a4 b5 *
+
+[Event "Opening 117"]
+[Result "*"]
+
+1. Nf3 e6 2. e4 g6 3. b4 Bh6 4. Bc4 c6 *
+
+[Event "Opening 118"]
+[Result "*"]
+
+1. g4 c5 2. Nc3 a5 3. h3 Qb6 4. f4 Qc6 *
+
+[Event "Opening 119"]
+[Result "*"]
+
+1. f4 b6 2. h3 g6 3. a4 e5 4. Kf2 a5 *
+
+[Event "Opening 120"]
+[Result "*"]
+
+1. f4 Nh6 2. f5 g6 3. a3 a5 4. e4 d6 *
+
+[Event "Opening 121"]
+[Result "*"]
+
+1. Na3 g6 2. c3 e6 3. Nc2 a5 4. Nf3 f5 *
+
+[Event "Opening 122"]
+[Result "*"]
+
+1. a4 Nf6 2. b3 g6 3. e4 Bh6 4. Ba3 Nc6 *
+
+[Event "Opening 123"]
+[Result "*"]
+
+1. a3 h5 2. c3 Nh6 3. a4 d6 4. c4 b6 *
+
+[Event "Opening 124"]
+[Result "*"]
+
+1. a4 b6 2. Na3 a6 3. h4 c5 4. c3 Nh6 *
+
+[Event "Opening 125"]
+[Result "*"]
+
+1. c3 b6 2. e4 c6 3. Nh3 Nh6 4. Nf4 g6 *
+
+[Event "Opening 126"]
+[Result "*"]
+
+1. Nh3 g6 2. d3 b5 3. Nd2 Nh6 4. Nb3 Nf5 *
+
+[Event "Opening 127"]
+[Result "*"]
+
+1. b3 a5 2. c4 Nf6 3. a4 h5 4. c5 Ng8 *
+
+[Event "Opening 128"]
+[Result "*"]
+
+1. Nf3 f6 2. c3 e5 3. h3 f5 4. a4 h6 *
+
+[Event "Opening 129"]
+[Result "*"]
+
+1. b4 b5 2. h4 h5 3. a3 f6 4. d3 Na6 *
+
+[Event "Opening 130"]
+[Result "*"]
+
+1. a4 a5 2. g3 Nc6 3. b4 Ra6 4. c3 Ra7 *
+
+[Event "Opening 131"]
+[Result "*"]
+
+1. c4 e5 2. a4 h5 3. d3 d6 4. Ra3 b5 *
+
+[Event "Opening 132"]
+[Result "*"]
+
+1. Nh3 c5 2. f3 Na6 3. Kf2 g5 4. Na3 Qc7 *
+
+[Event "Opening 133"]
+[Result "*"]
+
+1. a3 g5 2. g4 a5 3. e3 a4 4. b3 h6 *
+
+[Event "Opening 134"]
+[Result "*"]
+
+1. Nf3 b6 2. h4 d5 3. Nh2 Nd7 4. g4 e6 *
+
+[Event "Opening 135"]
+[Result "*"]
+
+1. b3 Nh6 2. f3 c6 3. h3 e6 4. h4 b5 *
+
+[Event "Opening 136"]
+[Result "*"]
+
+1. b3 f5 2. g3 d6 3. g4 g5 4. c4 Nc6 *
+
+[Event "Opening 137"]
+[Result "*"]
+
+1. e4 a6 2. b4 Nc6 3. a4 d6 4. Bd3 h5 *
+
+[Event "Opening 138"]
+[Result "*"]
+
+1. c3 b6 2. Nf3 a6 3. e4 h5 4. Bb5 c5 *
+
+[Event "Opening 139"]
+[Result "*"]
+
+1. b4 d6 2. Nc3 Nh6 3. h4 Rg8 4. Bb2 Nf5 *
+
+[Event "Opening 140"]
+[Result "*"]
+
+1. b3 e6 2. g4 f6 3. d3 c6 4. Nc3 a5 *
+
+[Event "Opening 141"]
+[Result "*"]
+
+1. g3 Nc6 2. Bh3 g6 3. Bg2 Nb8 4. e4 c5 *
+
+[Event "Opening 142"]
+[Result "*"]
+
+1. Nc3 Nf6 2. Nb1 b5 3. f4 a6 4. h3 Nd5 *
+
+[Event "Opening 143"]
+[Result "*"]
+
+1. d4 f6 2. c3 b6 3. g4 g6 4. Bg5 f5 *
+
+[Event "Opening 144"]
+[Result "*"]
+
+1. d4 a6 2. Bf4 g6 3. Nf3 f5 4. Nfd2 Nc6 *
+
+[Event "Opening 145"]
+[Result "*"]
+
+1. h3 g5 2. Na3 b6 3. d4 d6 4. e4 Nf6 *
+
+[Event "Opening 146"]
+[Result "*"]
+
+1. g3 c6 2. Nh3 Na6 3. e4 f6 4. Ke2 Rb8 *
+
+[Event "Opening 147"]
+[Result "*"]
+
+1. c3 Na6 2. e3 b6 3. Qh5 b5 4. f3 h6 *
+
+[Event "Opening 148"]
+[Result "*"]
+
+1. Na3 h6 2. Nh3 a6 3. e4 g5 4. Rb1 Bg7 *
+
+[Event "Opening 149"]
+[Result "*"]
+
+1. Nf3 c5 2. g3 e5 3. g4 Na6 4. Nc3 g5 *
+
+[Event "Opening 150"]
+[Result "*"]
+
+1. f4 c5 2. g3 h6 3. h3 g6 4. Bg2 e5 *
+
+[Event "Opening 151"]
+[Result "*"]
+
+1. d4 a6 2. Nh3 c6 3. f3 d5 4. Qd3 a5 *
+
+[Event "Opening 152"]
+[Result "*"]
+
+1. b3 f6 2. f4 h6 3. Nf3 d6 4. h4 Bd7 *
+
+[Event "Opening 153"]
+[Result "*"]
+
+1. b3 f5 2. h3 f4 3. Ba3 Nc6 4. g4 Ne5 *
+
+[Event "Opening 154"]
+[Result "*"]
+
+1. c4 d5 2. b4 f5 3. d4 Kf7 4. Be3 Qe8 *
+
+[Event "Opening 155"]
+[Result "*"]
+
+1. h4 h6 2. d3 e5 3. f3 d6 4. Rh2 a6 *
+
+[Event "Opening 156"]
+[Result "*"]
+
+1. h3 h6 2. g3 h5 3. Na3 e5 4. h4 Nh6 *
+
+[Event "Opening 157"]
+[Result "*"]
+
+1. c3 g6 2. Qa4 Na6 3. Qa5 Bg7 4. Na3 Bf6 *
+
+[Event "Opening 158"]
+[Result "*"]
+
+1. Na3 d6 2. Nb1 c5 3. h3 Qc7 4. b4 b6 *
+
+[Event "Opening 159"]
+[Result "*"]
+
+1. f3 b6 2. h3 Nf6 3. d3 Nd5 4. a4 a5 *
+
+[Event "Opening 160"]
+[Result "*"]
+
+1. e3 a6 2. Qg4 a5 3. Nc3 c6 4. Kd1 g6 *
+
+[Event "Opening 161"]
+[Result "*"]
+
+1. h4 d5 2. c4 Nh6 3. d4 Bg4 4. Nc3 Bf5 *
+
+[Event "Opening 162"]
+[Result "*"]
+
+1. Na3 Na6 2. Nb1 d6 3. Nh3 e5 4. c3 d5 *
+
+[Event "Opening 163"]
+[Result "*"]
+
+1. d4 b6 2. Be3 c6 3. d5 Ba6 4. Qc1 e5 *
+
+[Event "Opening 164"]
+[Result "*"]
+
+1. a4 Nh6 2. h4 Ng8 3. d3 Nc6 4. f3 Nh6 *
+
+[Event "Opening 165"]
+[Result "*"]
+
+1. g3 a6 2. h4 Nf6 3. a3 e5 4. b3 Ke7 *
+
+[Event "Opening 166"]
+[Result "*"]
+
+1. a4 Nc6 2. Ra2 Rb8 3. g4 Nh6 4. Nf3 b6 *
+
+[Event "Opening 167"]
+[Result "*"]
+
+1. g3 Na6 2. h4 c6 3. a3 Nc7 4. a4 Nf6 *
+
+[Event "Opening 168"]
+[Result "*"]
+
+1. b4 d5 2. Ba3 Nc6 3. c3 e6 4. f4 Qd6 *
+
+[Event "Opening 169"]
+[Result "*"]
+
+1. d3 h5 2. Be3 Na6 3. c3 f5 4. c4 Rh7 *
+
+[Event "Opening 170"]
+[Result "*"]
+
+1. e3 e5 2. a4 d6 3. Ra3 f6 4. Rb3 h6 *
+
+[Event "Opening 171"]
+[Result "*"]
+
+1. c3 f6 2. Nh3 h5 3. d4 d6 4. Qa4+ c6 *
+
+[Event "Opening 172"]
+[Result "*"]
+
+1. Nh3 c6 2. d3 b5 3. c4 Bb7 4. b4 f5 *
+
+[Event "Opening 173"]
+[Result "*"]
+
+1. f3 h6 2. d3 g6 3. d4 e5 4. g4 Nf6 *
+
+[Event "Opening 174"]
+[Result "*"]
+
+1. e4 Nf6 2. Qh5 g6 3. Qe5 a6 4. Qc3 Rg8 *
+
+[Event "Opening 175"]
+[Result "*"]
+
+1. b3 e5 2. c3 d5 3. d3 h6 4. Bf4 f6 *
+
+[Event "Opening 176"]
+[Result "*"]
+
+1. b3 Nh6 2. e3 e6 3. Ne2 Ng8 4. f3 d6 *
+
+[Event "Opening 177"]
+[Result "*"]
+
+1. g4 h5 2. d4 Nf6 3. e4 e6 4. b4 Bd6 *
+
+[Event "Opening 178"]
+[Result "*"]
+
+1. b4 e5 2. h3 g5 3. f3 Ke7 4. h4 c5 *
+
+[Event "Opening 179"]
+[Result "*"]
+
+1. h3 e5 2. Rh2 Nh6 3. b3 b5 4. e4 f6 *
+
+[Event "Opening 180"]
+[Result "*"]
+
+1. d4 d5 2. e4 Bh3 3. Bb5+ Bd7 4. Ke2 g6 *
+
+[Event "Opening 181"]
+[Result "*"]
+
+1. c3 b5 2. Nf3 c6 3. d4 e6 4. Nh4 Qf6 *
+
+[Event "Opening 182"]
+[Result "*"]
+
+1. Nf3 a5 2. Nd4 f5 3. b3 d5 4. c4 Kd7 *
+
+[Event "Opening 183"]
+[Result "*"]
+
+1. g3 h6 2. Bh3 c5 3. a3 Qb6 4. b3 Kd8 *
+
+[Event "Opening 184"]
+[Result "*"]
+
+1. g4 d6 2. a3 f5 3. Nf3 Qd7 4. e4 h5 *
+
+[Event "Opening 185"]
+[Result "*"]
+
+1. b3 Na6 2. h3 e5 3. c3 f5 4. f3 Ne7 *
+
+[Event "Opening 186"]
+[Result "*"]
+
+1. e4 e6 2. a3 Be7 3. Bb5 Bf8 4. Qe2 c5 *
+
+[Event "Opening 187"]
+[Result "*"]
+
+1. c4 a5 2. g3 d5 3. b3 c5 4. Nh3 Nf6 *
+
+[Event "Opening 188"]
+[Result "*"]
+
+1. b3 Nf6 2. d3 b5 3. Nc3 e5 4. g4 Qe7 *
+
+[Event "Opening 189"]
+[Result "*"]
+
+1. Nf3 Nh6 2. Ng1 Nc6 3. Nf3 a6 4. c4 Nb4 *
+
+[Event "Opening 190"]
+[Result "*"]
+
+1. e4 h5 2. c4 d5 3. Qc2 c5 4. g3 Be6 *
+
+[Event "Opening 191"]
+[Result "*"]
+
+1. d4 b6 2. Nd2 g5 3. a4 a5 4. Ngf3 h5 *
+
+[Event "Opening 192"]
+[Result "*"]
+
+1. h3 c6 2. c3 g5 3. Qb3 Nf6 4. h4 Nd5 *
+
+[Event "Opening 193"]
+[Result "*"]
+
+1. d4 Nf6 2. Bh6 a5 3. Bf4 a4 4. Kd2 Nh5 *
+
+[Event "Opening 194"]
+[Result "*"]
+
+1. Nh3 e5 2. e4 a6 3. c3 Nc6 4. Nf4 d5 *
+
+[Event "Opening 195"]
+[Result "*"]
+
+1. a3 b5 2. g3 Nc6 3. g4 a6 4. d3 f5 *
+
+[Event "Opening 196"]
+[Result "*"]
+
+1. g4 f6 2. f4 f5 3. Kf2 e6 4. Na3 Nc6 *
+
+[Event "Opening 197"]
+[Result "*"]
+
+1. h4 h5 2. Nh3 c5 3. b3 a6 4. c3 Rh7 *
+
+[Event "Opening 198"]
+[Result "*"]
+
+1. d3 h6 2. Bxh6 f6 3. e4 d6 4. Ne2 b5 *
+
+[Event "Opening 199"]
+[Result "*"]
+
+1. c3 g5 2. a4 Na6 3. Ra2 f6 4. h4 d5 *
+
+[Event "Opening 200"]
+[Result "*"]
+
+1. Nf3 h5 2. e4 e6 3. a3 a5 4. Ne5 f6 *
+
+[Event "Opening 201"]
+[Result "*"]
+
+1. d3 d5 2. c4 Kd7 3. Nh3 dxc4 4. Na3 Ke6 *
+
+[Event "Opening 202"]
+[Result "*"]
+
+1. b4 Nf6 2. Nh3 Nd5 3. Na3 e6 4. d3 g6 *
+
+[Event "Opening 203"]
+[Result "*"]
+
+1. Nf3 Nc6 2. Ng5 Nb8 3. h3 h6 4. Rg1 g6 *
+
+[Event "Opening 204"]
+[Result "*"]
+
+1. Nf3 f5 2. h3 g6 3. Na3 Na6 4. c3 h5 *
+
+[Event "Opening 205"]
+[Result "*"]
+
+1. a3 h6 2. f3 e6 3. h3 Ke7 4. h4 b6 *
+
+[Event "Opening 206"]
+[Result "*"]
+
+1. c4 h6 2. d4 c5 3. Bd2 b6 4. Qb3 g5 *
+
+[Event "Opening 207"]
+[Result "*"]
+
+1. Nf3 h5 2. h4 d5 3. Rh3 f5 4. d4 f4 *
+
+[Event "Opening 208"]
+[Result "*"]
+
+1. h3 e5 2. Na3 f6 3. b3 Bd6 4. Bb2 Nh6 *
+
+[Event "Opening 209"]
+[Result "*"]
+
+1. Na3 d5 2. h3 f6 3. f4 Nc6 4. Kf2 b6 *
+
+[Event "Opening 210"]
+[Result "*"]
+
+1. d3 h5 2. b3 Nf6 3. Na3 b5 4. Be3 a5 *
+
+[Event "Opening 211"]
+[Result "*"]
+
+1. e4 d5 2. g4 Nh6 3. h3 Kd7 4. Ke2 Kd6 *
+
+[Event "Opening 212"]
+[Result "*"]
+
+1. f3 d5 2. Na3 h5 3. b4 Rh6 4. g4 Kd7 *
+
+[Event "Opening 213"]
+[Result "*"]
+
+1. h3 Nc6 2. g4 a5 3. c3 f5 4. Na3 g5 *
+
+[Event "Opening 214"]
+[Result "*"]
+
+1. g3 Na6 2. d3 Nf6 3. Na3 Ng4 4. Bh3 c6 *
+
+[Event "Opening 215"]
+[Result "*"]
+
+1. e3 Na6 2. c4 b6 3. Nf3 Nb8 4. Ng5 h6 *
+
+[Event "Opening 216"]
+[Result "*"]
+
+1. g3 g5 2. Nf3 Bg7 3. Na3 a5 4. c3 Na6 *
+
+[Event "Opening 217"]
+[Result "*"]
+
+1. e4 g6 2. Qe2 a6 3. Qd3 c5 4. g4 Nf6 *
+
+[Event "Opening 218"]
+[Result "*"]
+
+1. b3 a5 2. h3 h6 3. Bb2 Nf6 4. Nc3 e6 *
+
+[Event "Opening 219"]
+[Result "*"]
+
+1. f4 a5 2. c3 Ra6 3. g4 c6 4. b3 Qc7 *
+
+[Event "Opening 220"]
+[Result "*"]
+
+1. g3 g6 2. e3 Bh6 3. h3 c5 4. Bg2 e5 *
+
+[Event "Opening 221"]
+[Result "*"]
+
+1. d3 f6 2. Bg5 b6 3. c4 Nc6 4. Be3 Bb7 *
+
+[Event "Opening 222"]
+[Result "*"]
+
+1. h3 Na6 2. Nc3 h6 3. d4 f5 4. g4 f4 *
+
+[Event "Opening 223"]
+[Result "*"]
+
+1. f4 d5 2. a4 h5 3. d3 g5 4. e3 Nc6 *
+
+[Event "Opening 224"]
+[Result "*"]
+
+1. f4 Na6 2. d3 b6 3. Na3 e6 4. Bd2 Nb8 *
+
+[Event "Opening 225"]
+[Result "*"]
+
+1. g3 b5 2. Bg2 a6 3. c4 c6 4. a3 bxc4 *
+
+[Event "Opening 226"]
+[Result "*"]
+
+1. b3 Na6 2. b4 c6 3. Ba3 Nf6 4. Nh3 Nd5 *
+
+[Event "Opening 227"]
+[Result "*"]
+
+1. e3 f6 2. Bb5 a6 3. Kf1 h6 4. f4 Rh7 *
+
+[Event "Opening 228"]
+[Result "*"]
+
+1. b3 c5 2. Ba3 a5 3. h4 c4 4. Qc1 d5 *
+
+[Event "Opening 229"]
+[Result "*"]
+
+1. b3 a5 2. c3 b6 3. Ba3 c5 4. Bxc5 f6 *
+
+[Event "Opening 230"]
+[Result "*"]
+
+1. e3 b5 2. Nh3 Nh6 3. f3 f6 4. Bc4 Ng4 *
+
+[Event "Opening 231"]
+[Result "*"]
+
+1. g4 e5 2. Bg2 Qf6 3. Kf1 Bd6 4. f3 Ne7 *
+
+[Event "Opening 232"]
+[Result "*"]
+
+1. f4 h5 2. a3 g5 3. Nf3 f6 4. Nh4 c5 *
+
+[Event "Opening 233"]
+[Result "*"]
+
+1. c4 d5 2. g4 f6 3. b4 a6 4. f4 Bd7 *
+
+[Event "Opening 234"]
+[Result "*"]
+
+1. e3 e5 2. a4 g6 3. Nf3 a5 4. Be2 Be7 *
+
+[Event "Opening 235"]
+[Result "*"]
+
+1. Nh3 e6 2. g3 f5 3. c4 Ne7 4. a4 b5 *
+
+[Event "Opening 236"]
+[Result "*"]
+
+1. c3 h6 2. Na3 e5 3. Nb5 Bc5 4. Qc2 b6 *
+
+[Event "Opening 237"]
+[Result "*"]
+
+1. c4 a6 2. Nc3 b5 3. c5 d5 4. d3 g6 *
+
+[Event "Opening 238"]
+[Result "*"]
+
+1. f3 f6 2. b4 h5 3. Bb2 h4 4. f4 b6 *
+
+[Event "Opening 239"]
+[Result "*"]
+
+1. Na3 Nc6 2. g4 d6 3. f3 a6 4. e4 e5 *
+
+[Event "Opening 240"]
+[Result "*"]
+
+1. a4 g5 2. d4 h5 3. g3 a5 4. Nf3 Na6 *
+
+[Event "Opening 241"]
+[Result "*"]
+
+1. c4 Nf6 2. f4 Nc6 3. g3 Rb8 4. Nc3 e5 *
+
+[Event "Opening 242"]
+[Result "*"]
+
+1. d3 c5 2. e3 e5 3. c3 b6 4. Qa4 Qg5 *
+
+[Event "Opening 243"]
+[Result "*"]
+
+1. Nh3 g6 2. b4 a6 3. a4 Nf6 4. e3 c5 *
+
+[Event "Opening 244"]
+[Result "*"]
+
+1. Nc3 g5 2. d4 b5 3. f3 h5 4. Ne4 Nc6 *
+
+[Event "Opening 245"]
+[Result "*"]
+
+1. d3 h6 2. a4 a6 3. Nc3 d6 4. Nh3 c5 *
+
+[Event "Opening 246"]
+[Result "*"]
+
+1. e3 h5 2. c3 d5 3. Ba6 g5 4. Nf3 b5 *
+
+[Event "Opening 247"]
+[Result "*"]
+
+1. Nh3 g6 2. a4 b6 3. Nf4 Nc6 4. h4 Rb8 *
+
+[Event "Opening 248"]
+[Result "*"]
+
+1. d3 g6 2. Na3 e5 3. b3 Nf6 4. Nh3 Bc5 *
+
+[Event "Opening 249"]
+[Result "*"]
+
+1. g4 h6 2. Bh3 Na6 3. Nc3 d5 4. Nxd5 c6 *
+
+[Event "Opening 250"]
+[Result "*"]
+
+1. e3 a6 2. Ke2 d5 3. Nf3 Nh6 4. Ne1 Rg8 *
+
+[Event "Opening 251"]
+[Result "*"]
+
+1. a4 f6 2. Nc3 c5 3. Ra3 Kf7 4. g4 h5 *
+
+[Event "Opening 252"]
+[Result "*"]
+
+1. f4 g5 2. g3 d6 3. d3 f6 4. Nd2 a5 *
+
+[Event "Opening 253"]
+[Result "*"]
+
+1. Nh3 d5 2. Rg1 Bg4 3. Ng5 Bxe2 4. Ne6 Bg4 *
+
+[Event "Opening 254"]
+[Result "*"]
+
+1. h4 g6 2. f4 h5 3. Rh3 Nc6 4. Kf2 f5 *
+
+[Event "Opening 255"]
+[Result "*"]
+
+1. h4 a6 2. a3 d5 3. Nc3 f5 4. f3 Bd7 *
+
+[Event "Opening 256"]
+[Result "*"]
+
+1. Nh3 c5 2. e4 Na6 3. f3 d6 4. Nf2 d5 *
+
+[Event "Opening 257"]
+[Result "*"]
+
+1. e4 f6 2. Nc3 c5 3. Bc4 Nh6 4. Bd5 e5 *
+
+[Event "Opening 258"]
+[Result "*"]
+
+1. e3 h6 2. f4 Rh7 3. b3 h5 4. Ba6 h4 *
+
+[Event "Opening 259"]
+[Result "*"]
+
+1. f4 f6 2. h3 b6 3. d4 e5 4. b3 a5 *
+
+[Event "Opening 260"]
+[Result "*"]
+
+1. Nf3 Nf6 2. a3 Ng4 3. d3 g5 4. Bxg5 Na6 *
+
+[Event "Opening 261"]
+[Result "*"]
+
+1. d4 Nc6 2. g4 d6 3. h3 h6 4. Bf4 a5 *
+
+[Event "Opening 262"]
+[Result "*"]
+
+1. e3 h5 2. Bd3 Nh6 3. Nf3 e5 4. Nd4 f6 *
+
+[Event "Opening 263"]
+[Result "*"]
+
+1. Na3 d6 2. h3 a6 3. c4 h5 4. b4 d5 *
+
+[Event "Opening 264"]
+[Result "*"]
+
+1. e3 f6 2. e4 Nc6 3. Qg4 g5 4. d3 Bh6 *
+
+[Event "Opening 265"]
+[Result "*"]
+
+1. g4 b5 2. d4 h6 3. d5 f6 4. Kd2 c5 *
+
+[Event "Opening 266"]
+[Result "*"]
+
+1. f4 a6 2. c3 h5 3. e3 Rh7 4. c4 h4 *
+
+[Event "Opening 267"]
+[Result "*"]
+
+1. Na3 e6 2. e4 Ke7 3. b4 Nf6 4. d4 d5 *
+
+[Event "Opening 268"]
+[Result "*"]
+
+1. h3 Nh6 2. e3 Na6 3. g4 Rb8 4. a3 Nc5 *
+
+[Event "Opening 269"]
+[Result "*"]
+
+1. d3 Nc6 2. Nh3 Nd4 3. Na3 c6 4. Bh6 f5 *
+
+[Event "Opening 270"]
+[Result "*"]
+
+1. a3 d6 2. f3 e5 3. h3 b5 4. g4 Nd7 *
+
+[Event "Opening 271"]
+[Result "*"]
+
+1. Nc3 c6 2. Rb1 h5 3. g3 Rh7 4. a4 b6 *
+
+[Event "Opening 272"]
+[Result "*"]
+
+1. g4 c6 2. f3 h6 3. d4 Qc7 4. Qd3 Qd6 *
+
+[Event "Opening 273"]
+[Result "*"]
+
+1. b4 h6 2. b5 d5 3. f3 Bg4 4. c3 Bd7 *
+
+[Event "Opening 274"]
+[Result "*"]
+
+1. a3 e5 2. b4 c5 3. g3 g5 4. Nh3 g4 *
+
+[Event "Opening 275"]
+[Result "*"]
+
+1. h4 b5 2. a3 e6 3. d3 Be7 4. Nh3 h5 *
+
+[Event "Opening 276"]
+[Result "*"]
+
+1. c3 Na6 2. Qa4 Nb4 3. Qa3 f5 4. Qb3 Nc6 *
+
+[Event "Opening 277"]
+[Result "*"]
+
+1. h4 b6 2. Rh3 c5 3. Rc3 a5 4. Rg3 a4 *
+
+[Event "Opening 278"]
+[Result "*"]
+
+1. Nc3 Nc6 2. a3 h6 3. e4 d6 4. Nb5 e5 *
+
+[Event "Opening 279"]
+[Result "*"]
+
+1. g4 Nf6 2. c4 c5 3. Nh3 Nc6 4. Ng1 Ng8 *
+
+[Event "Opening 280"]
+[Result "*"]
+
+1. Na3 a6 2. Rb1 h5 3. b4 Rh7 4. Nb5 d5 *
+
+[Event "Opening 281"]
+[Result "*"]
+
+1. f3 g6 2. e4 a6 3. Ke2 b6 4. g3 f5 *
+
+[Event "Opening 282"]
+[Result "*"]
+
+1. h3 Nc6 2. c3 d6 3. g4 Na5 4. b3 Nxb3 *
+
+[Event "Opening 283"]
+[Result "*"]
+
+1. d3 Na6 2. h3 d6 3. Na3 b6 4. e4 f6 *
+
+[Event "Opening 284"]
+[Result "*"]
+
+1. f4 Nh6 2. Nc3 d6 3. a3 f5 4. Na2 c6 *
+
+[Event "Opening 285"]
+[Result "*"]
+
+1. e4 a5 2. Qf3 Ra6 3. c4 c6 4. Nc3 h5 *
+
+[Event "Opening 286"]
+[Result "*"]
+
+1. Na3 g5 2. Nf3 b6 3. Ne5 f6 4. b3 Na6 *
+
+[Event "Opening 287"]
+[Result "*"]
+
+1. c4 g6 2. f3 Bg7 3. h4 Bh6 4. Rh2 Nc6 *
+
+[Event "Opening 288"]
+[Result "*"]
+
+1. c3 h5 2. b4 Nc6 3. c4 b6 4. h3 f5 *
+
+[Event "Opening 289"]
+[Result "*"]
+
+1. a3 d5 2. Nf3 g6 3. Nd4 e5 4. a4 Ke7 *
+
+[Event "Opening 290"]
+[Result "*"]
+
+1. a4 e6 2. e3 Bc5 3. h4 Be7 4. Nh3 b6 *
+
+[Event "Opening 291"]
+[Result "*"]
+
+1. g3 c5 2. h3 b6 3. e4 g6 4. g4 c4 *
+
+[Event "Opening 292"]
+[Result "*"]
+
+1. b3 Nc6 2. h4 h5 3. f4 Rh7 4. Nf3 d6 *
+
+[Event "Opening 293"]
+[Result "*"]
+
+1. Nc3 d6 2. h3 b5 3. e3 Kd7 4. Bc4 Nf6 *
+
+[Event "Opening 294"]
+[Result "*"]
+
+1. f3 f6 2. Nc3 Nc6 3. a4 e6 4. e4 Qe7 *
+
+[Event "Opening 295"]
+[Result "*"]
+
+1. c4 Na6 2. a3 c6 3. b3 e5 4. d4 Ke7 *
+
+[Event "Opening 296"]
+[Result "*"]
+
+1. f4 Nh6 2. Kf2 a6 3. Kf3 e6 4. e3 Qe7 *
+
+[Event "Opening 297"]
+[Result "*"]
+
+1. f3 h6 2. Na3 c5 3. Nh3 b6 4. c4 Bb7 *
+
+[Event "Opening 298"]
+[Result "*"]
+
+1. e3 d5 2. b3 f5 3. Nc3 h6 4. Nge2 d4 *
+
+[Event "Opening 299"]
+[Result "*"]
+
+1. c3 d6 2. h4 d5 3. e4 c6 4. h5 a5 *
+
+[Event "Opening 300"]
+[Result "*"]
+
+1. c4 g5 2. f3 e6 3. h3 Bh6 4. f4 f6 *
+
+[Event "Opening 301"]
+[Result "*"]
+
+1. f3 c5 2. b3 d5 3. f4 Bf5 4. h3 g6 *
+
+[Event "Opening 302"]
+[Result "*"]
+
+1. h3 f6 2. b3 a5 3. a3 Nh6 4. a4 g5 *
+
+[Event "Opening 303"]
+[Result "*"]
+
+1. c3 d5 2. Na3 b5 3. Qb3 Bb7 4. h3 a6 *
+
+[Event "Opening 304"]
+[Result "*"]
+
+1. h3 b6 2. Nc3 g6 3. Rh2 d5 4. a3 a5 *
+
+[Event "Opening 305"]
+[Result "*"]
+
+1. f4 f6 2. Nh3 Na6 3. a3 c6 4. g4 Nc7 *
+
+[Event "Opening 306"]
+[Result "*"]
+
+1. Nf3 e5 2. Ng5 b6 3. g4 f6 4. Nxh7 Ba6 *
+
+[Event "Opening 307"]
+[Result "*"]
+
+1. a4 c6 2. Ra2 Nh6 3. Ra1 b6 4. c3 g5 *
+
+[Event "Opening 308"]
+[Result "*"]
+
+1. e3 Nf6 2. Ke2 Nd5 3. g4 Nb4 4. d3 g6 *
+
+[Event "Opening 309"]
+[Result "*"]
+
+1. g4 b6 2. h4 Na6 3. d4 g5 4. Nd2 gxh4 *
+
+[Event "Opening 310"]
+[Result "*"]
+
+1. a4 b6 2. f3 a5 3. Kf2 c6 4. f4 Na6 *
+
+[Event "Opening 311"]
+[Result "*"]
+
+1. f4 c6 2. h3 Na6 3. e4 h6 4. Ke2 b5 *
+
+[Event "Opening 312"]
+[Result "*"]
+
+1. e3 Nh6 2. Bc4 a6 3. Be6 Ng8 4. Nh3 b5 *
+
+[Event "Opening 313"]
+[Result "*"]
+
+1. b4 a6 2. c3 g5 3. a3 a5 4. d4 b6 *
+
+[Event "Opening 314"]
+[Result "*"]
+
+1. d3 c5 2. d4 Qa5+ 3. c3 Qc7 4. Qd3 h5 *
+
+[Event "Opening 315"]
+[Result "*"]
+
+1. Nf3 h5 2. g3 Rh7 3. g4 e6 4. c3 e5 *
+
+[Event "Opening 316"]
+[Result "*"]
+
+1. Nh3 d6 2. a3 c5 3. c3 a5 4. c4 Bf5 *
+
+[Event "Opening 317"]
+[Result "*"]
+
+1. g3 b5 2. Na3 g6 3. c4 Bh6 4. Nh3 Ba6 *
+
+[Event "Opening 318"]
+[Result "*"]
+
+1. b3 a6 2. Nc3 c5 3. e4 d5 4. Nxd5 Bg4 *
+
+[Event "Opening 319"]
+[Result "*"]
+
+1. h3 d6 2. h4 g6 3. c3 Bf5 4. c4 Bd7 *
+
+[Event "Opening 320"]
+[Result "*"]
+
+1. h4 e6 2. e3 e5 3. a4 Bb4 4. Ra2 a5 *
+
+[Event "Opening 321"]
+[Result "*"]
+
+1. a4 e6 2. Nc3 g5 3. a5 Nh6 4. Ra3 Ke7 *
+
+[Event "Opening 322"]
+[Result "*"]
+
+1. g3 Nh6 2. c3 g6 3. d4 Nc6 4. Bg5 Bg7 *
+
+[Event "Opening 323"]
+[Result "*"]
+
+1. a4 f6 2. h3 e5 3. Na3 c5 4. Nc4 b5 *
+
+[Event "Opening 324"]
+[Result "*"]
+
+1. f3 b5 2. e4 g5 3. Be2 Bg7 4. g4 Bf8 *
+
+[Event "Opening 325"]
+[Result "*"]
+
+1. d3 c5 2. a4 h6 3. c4 Nc6 4. a5 f6 *
+
+[Event "Opening 326"]
+[Result "*"]
+
+1. Nc3 a5 2. a3 Nc6 3. Rb1 b6 4. Nh3 e6 *
+
+[Event "Opening 327"]
+[Result "*"]
+
+1. a4 d5 2. Nh3 Be6 3. Nf4 Nh6 4. c3 g5 *
+
+[Event "Opening 328"]
+[Result "*"]
+
+1. h4 g6 2. e3 c6 3. e4 Na6 4. Bb5 f5 *
+
+[Event "Opening 329"]
+[Result "*"]
+
+1. c3 b5 2. c4 Ba6 3. f3 h6 4. b4 e5 *
+
+[Event "Opening 330"]
+[Result "*"]
+
+1. d4 Nf6 2. Bd2 Nc6 3. Be3 Ne4 4. h4 b6 *
+
+[Event "Opening 331"]
+[Result "*"]
+
+1. a3 g6 2. d4 d6 3. Qd3 a5 4. g4 g5 *
+
+[Event "Opening 332"]
+[Result "*"]
+
+1. h3 h5 2. Rh2 d6 3. g3 Nh6 4. b4 Qd7 *
+
+[Event "Opening 333"]
+[Result "*"]
+
+1. f4 Nh6 2. h3 a6 3. h4 Nf5 4. e3 Ng3 *
+
+[Event "Opening 334"]
+[Result "*"]
+
+1. a3 c6 2. f3 b6 3. f4 e5 4. e3 Ba6 *
+
+[Event "Opening 335"]
+[Result "*"]
+
+1. h3 f6 2. Nc3 b6 3. a3 Nc6 4. e4 Nd4 *
+
+[Event "Opening 336"]
+[Result "*"]
+
+1. h4 h5 2. d4 g6 3. Nc3 Na6 4. Bd2 Bh6 *
+
+[Event "Opening 337"]
+[Result "*"]
+
+1. e3 h5 2. Ba6 h4 3. Qh5 Rh6 4. Qd1 e5 *
+
+[Event "Opening 338"]
+[Result "*"]
+
+1. f3 Nc6 2. f4 b5 3. a3 Nb8 4. Nc3 Bb7 *
+
+[Event "Opening 339"]
+[Result "*"]
+
+1. a3 Na6 2. Nc3 f6 3. Na4 c6 4. Nc3 Kf7 *
+
+[Event "Opening 340"]
+[Result "*"]
+
+1. c4 b5 2. c5 h5 3. f4 Ba6 4. h3 f5 *
+
+[Event "Opening 341"]
+[Result "*"]
+
+1. c4 h5 2. e3 e5 3. b4 Nh6 4. Ne2 f5 *
+
+[Event "Opening 342"]
+[Result "*"]
+
+1. h3 a6 2. g3 e6 3. e3 Be7 4. d4 c6 *
+
+[Event "Opening 343"]
+[Result "*"]
+
+1. b4 Nh6 2. Nc3 Nf5 3. Na4 Ne3 4. h3 Nd5 *
+
+[Event "Opening 344"]
+[Result "*"]
+
+1. d4 h6 2. Nd2 a5 3. Ne4 c6 4. e3 g5 *
+
+[Event "Opening 345"]
+[Result "*"]
+
+1. a4 e6 2. c3 Be7 3. g3 Bb4 4. h4 Ba5 *
+
+[Event "Opening 346"]
+[Result "*"]
+
+1. f3 Na6 2. Na3 b6 3. c3 Nb8 4. b4 Nc6 *
+
+[Event "Opening 347"]
+[Result "*"]
+
+1. e3 d5 2. Ne2 f6 3. b3 e6 4. g4 Bd6 *
+
+[Event "Opening 348"]
+[Result "*"]
+
+1. a4 Nf6 2. c3 g5 3. Na3 e6 4. Ra2 Ne4 *
+
+[Event "Opening 349"]
+[Result "*"]
+
+1. d3 Nh6 2. Nf3 f5 3. d4 Na6 4. e4 c5 *
+
+[Event "Opening 350"]
+[Result "*"]
+
+1. e3 b5 2. b3 c6 3. f3 Qb6 4. e4 Na6 *
+
+[Event "Opening 351"]
+[Result "*"]
+
+1. Nc3 e5 2. Rb1 f5 3. d4 b6 4. g4 fxg4 *
+
+[Event "Opening 352"]
+[Result "*"]
+
+1. a3 a6 2. f4 g5 3. f5 f6 4. c4 c6 *
+
+[Event "Opening 353"]
+[Result "*"]
+
+1. h3 c6 2. f3 Na6 3. e4 h5 4. c3 d5 *
+
+[Event "Opening 354"]
+[Result "*"]
+
+1. f4 c6 2. Nc3 Qb6 3. Rb1 f5 4. e3 a5 *
+
+[Event "Opening 355"]
+[Result "*"]
+
+1. c4 h6 2. Nc3 d5 3. e3 a5 4. Qe2 a4 *
+
+[Event "Opening 356"]
+[Result "*"]
+
+1. c4 b5 2. f3 d6 3. cxb5 Bf5 4. Kf2 h6 *
+
+[Event "Opening 357"]
+[Result "*"]
+
+1. d4 f5 2. Bh6 c5 3. f4 g6 4. h3 Kf7 *
+
+[Event "Opening 358"]
+[Result "*"]
+
+1. f4 Nc6 2. g4 Nd4 3. d3 f5 4. Bg2 h5 *
+
+[Event "Opening 359"]
+[Result "*"]
+
+1. f3 Nc6 2. d3 Nf6 3. Bd2 a5 4. Bxa5 b5 *
+
+[Event "Opening 360"]
+[Result "*"]
+
+1. d4 g6 2. Bf4 d5 3. Bd2 e5 4. Nh3 h5 *
+
+[Event "Opening 361"]
+[Result "*"]
+
+1. f4 g6 2. g4 c5 3. c4 e6 4. b4 Qb6 *
+
+[Event "Opening 362"]
+[Result "*"]
+
+1. Na3 h5 2. g3 Na6 3. Nc4 b5 4. h3 d6 *
+
+[Event "Opening 363"]
+[Result "*"]
+
+1. a4 h5 2. g3 d6 3. g4 hxg4 4. Na3 Kd7 *
+
+[Event "Opening 364"]
+[Result "*"]
+
+1. Na3 Na6 2. h3 e6 3. b3 b6 4. Nb1 Qh4 *
+
+[Event "Opening 365"]
+[Result "*"]
+
+1. d4 a5 2. c3 f6 3. Qb3 g6 4. Qc2 c5 *
+
+[Event "Opening 366"]
+[Result "*"]
+
+1. h4 c6 2. b4 f5 3. Rh2 e6 4. c4 d6 *
+
+[Event "Opening 367"]
+[Result "*"]
+
+1. h3 Nc6 2. c4 Ne5 3. g4 Nxc4 4. g5 Ne3 *
+
+[Event "Opening 368"]
+[Result "*"]
+
+1. d3 a6 2. Qd2 e5 3. b3 d5 4. Nc3 Qh4 *
+
+[Event "Opening 369"]
+[Result "*"]
+
+1. g4 h6 2. g5 f5 3. Nf3 b6 4. Ne5 d6 *
+
+[Event "Opening 370"]
+[Result "*"]
+
+1. d4 d5 2. Nd2 f6 3. Nh3 b6 4. Nf4 a6 *
+
+[Event "Opening 371"]
+[Result "*"]
+
+1. a3 Nc6 2. d3 d6 3. c3 Be6 4. Qd2 h5 *
+
+[Event "Opening 372"]
+[Result "*"]
+
+1. f3 Nf6 2. Nh3 Nd5 3. f4 c5 4. Ng1 c4 *
+
+[Event "Opening 373"]
+[Result "*"]
+
+1. f3 Nh6 2. Nh3 Nf5 3. Rg1 Nd4 4. c4 a6 *
+
+[Event "Opening 374"]
+[Result "*"]
+
+1. c3 Nf6 2. Nh3 Nd5 3. Qa4 e5 4. f4 Nf6 *
+
+[Event "Opening 375"]
+[Result "*"]
+
+1. Na3 h6 2. h4 b5 3. Nb1 Na6 4. Rh3 d6 *
+
+[Event "Opening 376"]
+[Result "*"]
+
+1. h3 e5 2. Na3 a5 3. d4 e4 4. e3 Qg5 *
+
+[Event "Opening 377"]
+[Result "*"]
+
+1. b4 Nc6 2. Nf3 Ne5 3. e4 Nf6 4. Ke2 Nc6 *
+
+[Event "Opening 378"]
+[Result "*"]
+
+1. d3 a6 2. h3 c6 3. Nc3 e5 4. a4 h6 *
+
+[Event "Opening 379"]
+[Result "*"]
+
+1. Nf3 b6 2. c4 h5 3. Qb3 Rh7 4. h3 a5 *
+
+[Event "Opening 380"]
+[Result "*"]
+
+1. h3 d5 2. e4 a5 3. Ne2 Qd6 4. a4 h6 *
+
+[Event "Opening 381"]
+[Result "*"]
+
+1. b4 Nf6 2. f4 c5 3. Kf2 Ng4+ 4. Ke1 d6 *
+
+[Event "Opening 382"]
+[Result "*"]
+
+1. a3 d6 2. Nh3 Qd7 3. e4 Nh6 4. b3 c6 *
+
+[Event "Opening 383"]
+[Result "*"]
+
+1. e4 g5 2. d3 b5 3. Ke2 Nc6 4. b3 Nf6 *
+
+[Event "Opening 384"]
+[Result "*"]
+
+1. f3 h5 2. Kf2 a5 3. h4 Rh6 4. b3 b6 *
+
+[Event "Opening 385"]
+[Result "*"]
+
+1. Nh3 a5 2. Ng1 f6 3. g3 h5 4. f4 a4 *
+
+[Event "Opening 386"]
+[Result "*"]
+
+1. f4 e6 2. a3 d6 3. b3 Nh6 4. h3 d5 *
+
+[Event "Opening 387"]
+[Result "*"]
+
+1. e3 h5 2. f3 f5 3. b4 a5 4. Na3 c6 *
+
+[Event "Opening 388"]
+[Result "*"]
+
+1. c3 Nf6 2. a3 b6 3. b4 b5 4. d3 Bb7 *
+
+[Event "Opening 389"]
+[Result "*"]
+
+1. a4 g6 2. e3 Bh6 3. Qh5 Na6 4. Qb5 b6 *
+
+[Event "Opening 390"]
+[Result "*"]
+
+1. c3 e6 2. Qc2 Nh6 3. Nf3 a6 4. d3 g5 *
+
+[Event "Opening 391"]
+[Result "*"]
+
+1. f4 a6 2. Nf3 Nf6 3. d3 a5 4. Nfd2 e6 *
+
+[Event "Opening 392"]
+[Result "*"]
+
+1. Na3 g6 2. f4 f5 3. e3 Bg7 4. b3 Na6 *
+
+[Event "Opening 393"]
+[Result "*"]
+
+1. c4 Na6 2. Nh3 b5 3. e3 Rb8 4. Qh5 g5 *
+
+[Event "Opening 394"]
+[Result "*"]
+
+1. c4 g5 2. g3 f6 3. f3 d5 4. Qb3 Be6 *
+
+[Event "Opening 395"]
+[Result "*"]
+
+1. g4 g5 2. f3 e5 3. e3 a6 4. Bc4 b5 *
+
+[Event "Opening 396"]
+[Result "*"]
+
+1. h4 Nc6 2. d4 b5 3. Qd2 b4 4. h5 d6 *
+
+[Event "Opening 397"]
+[Result "*"]
+
+1. h3 d6 2. d4 f6 3. Nc3 Bxh3 4. Rb1 Bf5 *
+
+[Event "Opening 398"]
+[Result "*"]
+
+1. e3 Nh6 2. f4 b5 3. Ne2 f6 4. Nbc3 Ng4 *
+
+[Event "Opening 399"]
+[Result "*"]
+
+1. d3 c5 2. c4 Qc7 3. Nd2 Qe5 4. a3 e6 *
+
+[Event "Opening 400"]
+[Result "*"]
+
+1. e4 e6 2. c4 Qg5 3. Qb3 Qh6 4. Qd3 Ne7 *
+
+[Event "Opening 401"]
+[Result "*"]
+
+1. a3 d6 2. h3 d5 3. d4 a5 4. Bd2 Nf6 *
+
+[Event "Opening 402"]
+[Result "*"]
+
+1. f4 c5 2. Nf3 a6 3. Ne5 Qb6 4. a4 h5 *
+
+[Event "Opening 403"]
+[Result "*"]
+
+1. b3 g6 2. a3 Bg7 3. e4 b5 4. Qe2 h6 *
+
+[Event "Opening 404"]
+[Result "*"]
+
+1. g4 b5 2. f4 Ba6 3. f5 f6 4. g5 h5 *
+
+[Event "Opening 405"]
+[Result "*"]
+
+1. b4 Na6 2. f3 f6 3. h3 g5 4. e3 Rb8 *
+
+[Event "Opening 406"]
+[Result "*"]
+
+1. c3 a5 2. h4 a4 3. Nh3 Na6 4. b4 c5 *
+
+[Event "Opening 407"]
+[Result "*"]
+
+1. Nh3 b6 2. e4 Na6 3. b4 h6 4. Nc3 c6 *
+
+[Event "Opening 408"]
+[Result "*"]
+
+1. b3 b6 2. d4 Nc6 3. e3 g5 4. Qg4 d6 *
+
+[Event "Opening 409"]
+[Result "*"]
+
+1. c4 h5 2. Qa4 Nf6 3. a3 Ng4 4. Qc2 Nh6 *
+
+[Event "Opening 410"]
+[Result "*"]
+
+1. h3 e6 2. e4 h6 3. f3 c6 4. Ke2 Na6 *
+
+[Event "Opening 411"]
+[Result "*"]
+
+1. g3 Nh6 2. b4 f5 3. Na3 d6 4. e4 g6 *
+
+[Event "Opening 412"]
+[Result "*"]
+
+1. g3 g5 2. b3 a5 3. c4 Ra7 4. Nh3 g4 *
+
+[Event "Opening 413"]
+[Result "*"]
+
+1. c3 h6 2. Qb3 d6 3. Qa4+ c6 4. e4 Nd7 *
+
+[Event "Opening 414"]
+[Result "*"]
+
+1. Nh3 a6 2. Nf4 g5 3. b3 f5 4. b4 e5 *
+
+[Event "Opening 415"]
+[Result "*"]
+
+1. h4 a6 2. f3 e6 3. f4 Ne7 4. e4 b5 *
+
+[Event "Opening 416"]
+[Result "*"]
+
+1. e3 e6 2. Be2 Nh6 3. d3 b5 4. b4 Be7 *
+
+[Event "Opening 417"]
+[Result "*"]
+
+1. e4 g6 2. Bc4 Nf6 3. Be2 g5 4. Bf3 g4 *
+
+[Event "Opening 418"]
+[Result "*"]
+
+1. c3 Na6 2. f3 c5 3. a3 Nb8 4. d4 Qb6 *
+
+[Event "Opening 419"]
+[Result "*"]
+
+1. Nf3 e6 2. h3 Bc5 3. e3 Bb4 4. Ne5 h6 *
+
+[Event "Opening 420"]
+[Result "*"]
+
+1. a3 e6 2. b3 g6 3. e3 e5 4. a4 Nf6 *
+
+[Event "Opening 421"]
+[Result "*"]
+
+1. Na3 f5 2. h4 b6 3. b4 h5 4. e4 e5 *
+
+[Event "Opening 422"]
+[Result "*"]
+
+1. c4 c6 2. Qc2 b6 3. a3 a5 4. Qc3 a4 *
+
+[Event "Opening 423"]
+[Result "*"]
+
+1. g3 Nh6 2. c3 Ng8 3. Qc2 a6 4. a3 f5 *
+
+[Event "Opening 424"]
+[Result "*"]
+
+1. b4 a6 2. h3 d6 3. g4 b5 4. Ba3 Nh6 *
+
+[Event "Opening 425"]
+[Result "*"]
+
+1. f4 b6 2. c4 f6 3. h4 Nh6 4. Qb3 Nf5 *
+
+[Event "Opening 426"]
+[Result "*"]
+
+1. g4 f5 2. Bh3 h6 3. Bg2 c6 4. h3 Qa5 *
+
+[Event "Opening 427"]
+[Result "*"]
+
+1. c3 f6 2. h4 b5 3. c4 d6 4. Na3 h5 *
+
+[Event "Opening 428"]
+[Result "*"]
+
+1. c3 f6 2. e4 c6 3. Bb5 Qa5 4. Be2 d6 *
+
+[Event "Opening 429"]
+[Result "*"]
+
+1. b3 c5 2. Nf3 a6 3. Ng1 a5 4. c4 Qb6 *
+
+[Event "Opening 430"]
+[Result "*"]
+
+1. Nf3 d6 2. Ne5 h6 3. Ng4 b5 4. d4 Nc6 *
+
+[Event "Opening 431"]
+[Result "*"]
+
+1. b3 g6 2. e3 b5 3. Qe2 d5 4. d3 h6 *
+
+[Event "Opening 432"]
+[Result "*"]
+
+1. b4 h6 2. f4 g5 3. g4 e5 4. e3 h5 *
+
+[Event "Opening 433"]
+[Result "*"]
+
+1. Nc3 Nc6 2. Nf3 Nb8 3. d3 c6 4. Bg5 Nh6 *
+
+[Event "Opening 434"]
+[Result "*"]
+
+1. h4 a5 2. g4 Ra7 3. e4 Nf6 4. f4 Rg8 *
+
+[Event "Opening 435"]
+[Result "*"]
+
+1. g3 h6 2. e3 Nc6 3. Bh3 b6 4. a3 Na5 *
+
+[Event "Opening 436"]
+[Result "*"]
+
+1. a4 Nh6 2. Ra3 Ng8 3. Rh3 d5 4. Re3 Kd7 *
+
+[Event "Opening 437"]
+[Result "*"]
+
+1. Nc3 f6 2. Ne4 b5 3. Nc3 g5 4. Nd5 a6 *
+
+[Event "Opening 438"]
+[Result "*"]
+
+1. d4 f5 2. f4 g6 3. e4 Nf6 4. Ke2 Bg7 *
+
+[Event "Opening 439"]
+[Result "*"]
+
+1. d3 c6 2. Nd2 g6 3. Rb1 Qc7 4. Nc4 c5 *
+
+[Event "Opening 440"]
+[Result "*"]
+
+1. b3 d5 2. c3 Qd6 3. f4 Qc5 4. Nh3 f6 *
+
+[Event "Opening 441"]
+[Result "*"]
+
+1. c4 e5 2. b3 d6 3. b4 b5 4. d4 Ba6 *
+
+[Event "Opening 442"]
+[Result "*"]
+
+1. Nc3 h6 2. f3 e6 3. Nb5 b6 4. Nxa7 Bd6 *
+
+[Event "Opening 443"]
+[Result "*"]
+
+1. b3 a6 2. e4 Nh6 3. Bb5 a5 4. Na3 c5 *
+
+[Event "Opening 444"]
+[Result "*"]
+
+1. Nc3 g6 2. Na4 b5 3. b4 a5 4. Nb2 c6 *
+
+[Event "Opening 445"]
+[Result "*"]
+
+1. Nc3 e6 2. Ne4 Bd6 3. h4 Na6 4. Rh3 Bb4 *
+
+[Event "Opening 446"]
+[Result "*"]
+
+1. d3 f6 2. Nc3 Nc6 3. Bg5 Rb8 4. Nb1 d5 *
+
+[Event "Opening 447"]
+[Result "*"]
+
+1. f4 c6 2. e3 a6 3. g3 f6 4. a3 b6 *
+
+[Event "Opening 448"]
+[Result "*"]
+
+1. g4 f5 2. c3 Kf7 3. h3 h5 4. d3 f4 *
+
+[Event "Opening 449"]
+[Result "*"]
+
+1. c3 Nh6 2. f3 d6 3. Qb3 d5 4. d3 f6 *
+
+[Event "Opening 450"]
+[Result "*"]
+
+1. f4 Nf6 2. h3 Nc6 3. Rh2 b6 4. g4 a6 *
+
+[Event "Opening 451"]
+[Result "*"]
+
+1. f4 b6 2. h3 a6 3. a4 Nc6 4. Ra2 f6 *
+
+[Event "Opening 452"]
+[Result "*"]
+
+1. Na3 d6 2. Nc4 Nd7 3. d3 g5 4. g4 d5 *
+
+[Event "Opening 453"]
+[Result "*"]
+
+1. c4 Nh6 2. d4 Nc6 3. e4 a5 4. Qh5 Ng8 *
+
+[Event "Opening 454"]
+[Result "*"]
+
+1. e3 d6 2. Bb5+ Nd7 3. Qg4 g5 4. Qe6 h5 *
+
+[Event "Opening 455"]
+[Result "*"]
+
+1. Nc3 a6 2. Nf3 h5 3. d4 f5 4. b3 Nh6 *
+
+[Event "Opening 456"]
+[Result "*"]
+
+1. d3 h6 2. h4 d5 3. Nc3 c5 4. Bg5 Qc7 *
+
+[Event "Opening 457"]
+[Result "*"]
+
+1. Nf3 b6 2. Ng5 h6 3. b4 b5 4. c3 a6 *
+
+[Event "Opening 458"]
+[Result "*"]
+
+1. f3 d6 2. c3 a6 3. f4 Nc6 4. Kf2 g5 *
+
+[Event "Opening 459"]
+[Result "*"]
+
+1. b4 e5 2. b5 c5 3. e4 f5 4. Bd3 Bd6 *
+
+[Event "Opening 460"]
+[Result "*"]
+
+1. b3 c6 2. Nc3 d5 3. e3 Bd7 4. Bb5 f5 *
+
+[Event "Opening 461"]
+[Result "*"]
+
+1. f4 a6 2. c4 h5 3. e4 c6 4. Ke2 e6 *
+
+[Event "Opening 462"]
+[Result "*"]
+
+1. c4 Nc6 2. e4 e5 3. a4 Nb8 4. Qf3 Nf6 *
+
+[Event "Opening 463"]
+[Result "*"]
+
+1. e3 b5 2. Qe2 Ba6 3. d4 c6 4. g3 c5 *
+
+[Event "Opening 464"]
+[Result "*"]
+
+1. Nf3 b5 2. b4 Na6 3. Nh4 e5 4. e4 g6 *
+
+[Event "Opening 465"]
+[Result "*"]
+
+1. g3 Nc6 2. e3 e5 3. Ke2 b6 4. Nc3 Bd6 *
+
+[Event "Opening 466"]
+[Result "*"]
+
+1. d3 h5 2. Qd2 c5 3. c4 e6 4. Qd1 b6 *
+
+[Event "Opening 467"]
+[Result "*"]
+
+1. f3 Nc6 2. g4 f6 3. Na3 b5 4. Kf2 Ne5 *
+
+[Event "Opening 468"]
+[Result "*"]
+
+1. a3 Nf6 2. Nf3 b6 3. h3 Nd5 4. e3 f6 *
+
+[Event "Opening 469"]
+[Result "*"]
+
+1. Nf3 Na6 2. a3 Nh6 3. Ng1 Nb8 4. a4 a5 *
+
+[Event "Opening 470"]
+[Result "*"]
+
+1. f4 b6 2. b3 e5 3. c3 Ne7 4. f5 d5 *
+
+[Event "Opening 471"]
+[Result "*"]
+
+1. g4 c6 2. h4 g6 3. Nf3 Qc7 4. e3 b5 *
+
+[Event "Opening 472"]
+[Result "*"]
+
+1. h4 b6 2. Na3 Nf6 3. c3 Bb7 4. h5 Ng8 *
+
+[Event "Opening 473"]
+[Result "*"]
+
+1. Nh3 f5 2. f3 Nf6 3. Ng5 f4 4. Nh3 c5 *
+
+[Event "Opening 474"]
+[Result "*"]
+
+1. g3 f5 2. Bh3 c6 3. b4 Nf6 4. a4 h6 *
+
+[Event "Opening 475"]
+[Result "*"]
+
+1. d3 Nf6 2. f4 Ng8 3. g3 a6 4. Nh3 d6 *
+
+[Event "Opening 476"]
+[Result "*"]
+
+1. d4 Nh6 2. Bxh6 gxh6 3. Nd2 f5 4. d5 Rg8 *
+
+[Event "Opening 477"]
+[Result "*"]
+
+1. Nh3 Nf6 2. f3 d5 3. f4 d4 4. c3 Qd6 *
+
+[Event "Opening 478"]
+[Result "*"]
+
+1. d3 c5 2. Kd2 b5 3. f4 e6 4. e4 Ba6 *
+
+[Event "Opening 479"]
+[Result "*"]
+
+1. f4 a5 2. h4 d6 3. g4 Qd7 4. a4 Na6 *
+
+[Event "Opening 480"]
+[Result "*"]
+
+1. a4 h5 2. f3 d5 3. e4 e5 4. c3 c6 *
+
+[Event "Opening 481"]
+[Result "*"]
+
+1. Nh3 e6 2. f4 Nc6 3. g4 Nb8 4. Nc3 Ba3 *
+
+[Event "Opening 482"]
+[Result "*"]
+
+1. h3 Na6 2. b4 Nxb4 3. g3 Nc6 4. e4 Nb8 *
+
+[Event "Opening 483"]
+[Result "*"]
+
+1. a4 f6 2. Ra3 a5 3. g3 g5 4. Ra1 c6 *
+
+[Event "Opening 484"]
+[Result "*"]
+
+1. g4 b6 2. Bh3 f5 3. Na3 h6 4. gxf5 a5 *
+
+[Event "Opening 485"]
+[Result "*"]
+
+1. Nh3 Nh6 2. e3 a6 3. g4 c5 4. Bb5 Qa5 *
+
+[Event "Opening 486"]
+[Result "*"]
+
+1. f3 Na6 2. c3 Nf6 3. Qa4 b6 4. Qb3 g6 *
+
+[Event "Opening 487"]
+[Result "*"]
+
+1. c3 g5 2. g3 f5 3. Qc2 c6 4. Kd1 Bg7 *
+
+[Event "Opening 488"]
+[Result "*"]
+
+1. f4 e5 2. b4 a5 3. d4 f5 4. Nc3 Nc6 *
+
+[Event "Opening 489"]
+[Result "*"]
+
+1. Nh3 Nf6 2. f4 Rg8 3. Kf2 Ng4+ 4. Kg1 h5 *
+
+[Event "Opening 490"]
+[Result "*"]
+
+1. h3 b5 2. b3 e5 3. e4 Ke7 4. Rh2 a5 *
+
+[Event "Opening 491"]
+[Result "*"]
+
+1. g3 e5 2. e3 b6 3. Bb5 Ne7 4. a4 h5 *
+
+[Event "Opening 492"]
+[Result "*"]
+
+1. e3 e5 2. b3 g6 3. Bb2 b5 4. Bd4 Bd6 *
+
+[Event "Opening 493"]
+[Result "*"]
+
+1. f3 h5 2. c3 a6 3. f4 a5 4. Na3 f5 *
+
+[Event "Opening 494"]
+[Result "*"]
+
+1. b3 a6 2. g4 Nf6 3. h3 h5 4. Rh2 Ra7 *
+
+[Event "Opening 495"]
+[Result "*"]
+
+1. Nh3 g6 2. a4 d5 3. f4 e6 4. Kf2 a5 *
+
+[Event "Opening 496"]
+[Result "*"]
+
+1. a4 a5 2. f3 g6 3. e3 Bg7 4. h3 c5 *
+
+[Event "Opening 497"]
+[Result "*"]
+
+1. c4 Na6 2. Nh3 h6 3. g4 Nb8 4. Ng5 Nc6 *
+
+[Event "Opening 498"]
+[Result "*"]
+
+1. f3 f5 2. c3 g5 3. h3 Nf6 4. a3 c5 *
+
+[Event "Opening 499"]
+[Result "*"]
+
+1. c4 c5 2. b3 f6 3. g3 a6 4. d4 b5 *
+
+[Event "Opening 500"]
+[Result "*"]
+
+1. c3 e5 2. e3 Ne7 3. Qc2 h5 4. a4 a5 *
+

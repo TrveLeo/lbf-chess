@@ -68,7 +68,7 @@ def main():
         "--cpus", help="CPUs to use, one game each, e.g. 0,2,4,6 (Linux only)"
     )
     parser.add_argument(
-        "--openings", type=pathlib.Path, default=ROOT / "tools/openings.epd"
+        "--openings", type=pathlib.Path, default=ROOT / "tools/openings.pgn"
     )
     args = parser.parse_args()
     if args.games < 2 or args.games % 2:
@@ -91,7 +91,7 @@ def main():
         "-each", *limit,
         "-rounds", str(args.games // 2), "-repeat",
         "-concurrency", str(max(len(cpus), 1)),
-        "-openings", f"file={args.openings.resolve()}", "format=epd", "order=random",
+        "-openings", f"file={args.openings.resolve()}", "format=pgn", "order=random",
         "-srand", str(args.seed),
         "-pgnout", f"file={games_file}",
         "-recover",
