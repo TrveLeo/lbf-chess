@@ -14,6 +14,7 @@ use lbf_chess::ordering::GenerationOrder;
 use lbf_chess::position::Position;
 use lbf_chess::san::san;
 use lbf_chess::search::{Limits, search};
+use lbf_chess::table::Table;
 
 const PLIES: usize = 8;
 const CHECK_LIMITS: Limits = Limits::depth(4);
@@ -50,6 +51,7 @@ fn random_opening(state: &mut u64) -> Option<(Position, Vec<String>)> {
         &CHECK_LIMITS,
         &Material,
         &GenerationOrder,
+        &mut Table::new(0),
         &stop,
         |_| {},
     );

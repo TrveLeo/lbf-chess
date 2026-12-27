@@ -6,17 +6,18 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
-use crate::engine;
+use crate::engine::{self, DEFAULT_HASH};
 use crate::game::Game;
 use crate::position::Position;
 use crate::search::{Limits, MAX_DEPTH, Report, mate_in};
+use crate::table::Table;
 use crate::time::Budget;
 use crate::types::Color;
 
 /// Reads commands until `quit` or the end of the input.
 pub fn run(input: impl BufRead) {
     let mut game = Game::new(Position::start());
-    let mut running: Option<Running> = None;
+    let mut worker = Worker::Idle(Table::new(DEFAULT_HASH));
 
     for line in input.lines() {
         let Ok(line) = line else { break };
@@ -28,11 +29,18 @@ pub fn run(input: impl BufRead) {
             "uci" => {
                 println!("id name {}", crate::ENGINE_ID);
                 println!("id author the LBF Chess authors");
+                println!("option name Hash type spin default {DEFAULT_HASH} min 1 max {MAX_HASH}");
                 println!("uciok");
             }
             "isready" => println!("readyok"),
+            "setoption" => {
+                if let Some(megabytes) = parse_hash(args) {
+                    worker.stop();
+                    worker = Worker::Idle(Table::new(megabytes));
+                }
+            }
             "ucinewgame" => {
-                stop(&mut running);
+                worker.table().clear();
                 game = Game::new(Position::start());
             }
             "position" => match parse_position(args) {
@@ -40,25 +48,31 @@ pub fn run(input: impl BufRead) {
                 Err(message) => println!("info string {message}"),
             },
             "go" => {
-                stop(&mut running);
-                running = Some(Running::start(
-                    game.clone(),
-                    Go::parse(args, game.position().side_to_move()),
-                ));
+                let go = Go::parse(args, game.position().side_to_move());
+                worker = worker.search(game.clone(), go);
             }
-            "stop" => stop(&mut running),
+            "stop" => worker.stop(),
             "quit" => break,
             _ => {}
         }
     }
-    stop(&mut running);
+    worker.stop();
 }
 
-fn stop(running: &mut Option<Running>) {
-    if let Some(search) = running.take() {
-        search.stop();
+/// Reads `name Hash value <megabytes>`; anything else is not an option here.
+fn parse_hash(args: &[&str]) -> Option<usize> {
+    match args {
+        [name, option, value, size]
+            if *name == "name" && option.eq_ignore_ascii_case("hash") && *value == "value" =>
+        {
+            Some(size.parse::<usize>().ok()?.clamp(1, MAX_HASH))
+        }
+        _ => None,
     }
 }
+
+/// Largest transposition table offered, in megabytes.
+const MAX_HASH: usize = 4096;
 
 /// Depth used when `go` comes without any limit.
 const DEFAULT_DEPTH: u32 = 5;
@@ -103,19 +117,27 @@ impl Go {
     }
 }
 
-/// A search on its own thread, so that `stop` can be read meanwhile.
-struct Running {
-    stop: Arc<AtomicBool>,
-    thread: JoinHandle<()>,
+/// Owns the transposition table, which moves to the search thread and back.
+/// Searching on its own thread lets `stop` be read meanwhile.
+enum Worker {
+    Idle(Table),
+    Searching {
+        stop: Arc<AtomicBool>,
+        thread: JoinHandle<Table>,
+    },
 }
 
-impl Running {
-    fn start(mut game: Game, go: Go) -> Running {
+impl Worker {
+    fn search(mut self, mut game: Game, go: Go) -> Worker {
+        self.stop();
+        let Worker::Idle(mut table) = self else {
+            unreachable!("a stopped worker is idle");
+        };
         let stop = Arc::new(AtomicBool::new(false));
         let flag = Arc::clone(&stop);
         let thread = thread::spawn(move || {
             let start = Instant::now();
-            let report = engine::think(&mut game, &go.limits, &flag, |step| {
+            let report = engine::think(&mut game, &go.limits, &mut table, &flag, |step| {
                 println!("{}", info(step, start.elapsed()));
             });
             while go.infinite && !flag.load(Ordering::Relaxed) {
@@ -125,15 +147,33 @@ impl Running {
                 Some(mv) => println!("bestmove {mv}"),
                 None => println!("bestmove 0000"),
             }
+            table
         });
-        Running { stop, thread }
+        Worker::Searching { stop, thread }
     }
 
-    /// Ends the search and waits for its `bestmove`.
-    fn stop(self) {
-        self.stop.store(true, Ordering::Relaxed);
-        if self.thread.join().is_err() {
-            println!("info string search failed");
+    /// Ends a running search, if any, and waits for its `bestmove`.
+    fn stop(&mut self) {
+        // The empty table stands in only until the real one comes back.
+        let current = std::mem::replace(self, Worker::Idle(Table::new(0)));
+        *self = match current {
+            Worker::Searching { stop, thread } => {
+                stop.store(true, Ordering::Relaxed);
+                Worker::Idle(thread.join().unwrap_or_else(|_| {
+                    println!("info string search failed");
+                    Table::new(DEFAULT_HASH)
+                }))
+            }
+            idle => idle,
+        };
+    }
+
+    /// The table, after ending any running search.
+    fn table(&mut self) -> &mut Table {
+        self.stop();
+        match self {
+            Worker::Idle(table) => table,
+            Worker::Searching { .. } => unreachable!("a stopped worker is idle"),
         }
     }
 }
@@ -209,6 +249,19 @@ mod tests {
     fn rejects_bad_positions() {
         for text in ["", "e4", "startpos moves e2e5", "fen 8/8 w - -"] {
             assert!(parse_position(&words(text)).is_err(), "{text}");
+        }
+    }
+
+    #[test]
+    fn parses_the_hash_option() {
+        for (text, expected) in [
+            ("name Hash value 64", Some(64)),
+            ("name hash value 0", Some(1)),
+            ("name Hash value 999999", Some(MAX_HASH)),
+            ("name Hash value x", None),
+            ("name Threads value 1", None),
+        ] {
+            assert_eq!(parse_hash(&words(text)), expected, "{text}");
         }
     }
 

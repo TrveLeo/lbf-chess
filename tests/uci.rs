@@ -101,3 +101,18 @@ fn quit_ends_a_running_search() {
     engine.send("go infinite");
     engine.quit();
 }
+
+#[test]
+fn keeps_answering_across_games_and_options() {
+    let mut engine = Engine::start();
+    for command in ["setoption name Hash value 2", "ucinewgame", "isready"] {
+        engine.send("go infinite");
+        engine.send(command);
+        engine.send("position startpos moves e2e4");
+        engine.send("stop");
+        engine.read_until("bestmove");
+        engine.send("go depth 3");
+        engine.read_until("bestmove");
+    }
+    engine.quit();
+}

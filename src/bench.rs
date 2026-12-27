@@ -6,6 +6,7 @@ use std::sync::atomic::AtomicBool;
 use crate::engine;
 use crate::game::Game;
 use crate::search::Limits;
+use crate::table::Table;
 
 const DEPTH: u32 = 5;
 
@@ -22,15 +23,17 @@ const POSITIONS: [&str; 10] = [
     "8/8/4k3/8/2Q5/4K3/8/3r4 b - - 0 60",
 ];
 
-/// Total of positions visited.
-pub fn bench() -> u64 {
+/// Total of positions visited, with a transposition table of `megabytes`.
+pub fn bench(megabytes: usize) -> u64 {
+    let mut table = Table::new(megabytes);
     let stop = AtomicBool::new(false);
     POSITIONS
         .iter()
         .map(|fen| {
+            table.clear();
             let position = fen.parse().expect("bench positions are valid");
             let limits = Limits::depth(DEPTH);
-            engine::think(&mut Game::new(position), &limits, &stop, |_| {}).nodes
+            engine::think(&mut Game::new(position), &limits, &mut table, &stop, |_| {}).nodes
         })
         .sum()
 }

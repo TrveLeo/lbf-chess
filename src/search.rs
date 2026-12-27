@@ -6,6 +6,7 @@ use std::time::Instant;
 use crate::eval::Evaluator;
 use crate::game::Game;
 use crate::ordering::MoveOrdering;
+use crate::table::{Bound, Entry, Table};
 use crate::time::Budget;
 use crate::types::Move;
 
@@ -13,6 +14,8 @@ use crate::types::Move;
 pub const MATE: i32 = 30_000;
 /// The search never goes deeper, so mate scores stay apart from the rest.
 pub const MAX_DEPTH: u32 = 100;
+/// Scores at least this far from 0 mean a forced mate.
+pub const MATE_RANGE: i32 = MATE - 1_000;
 const INFINITY: i32 = 32_000;
 /// How many positions to visit between looks at the clock and the stop flag.
 const STOP_INTERVAL: u64 = 1024;
@@ -34,10 +37,10 @@ pub struct Report {
 /// If the score means a forced mate: how many moves away it is, negative when
 /// the side to move is the one being mated.
 pub fn mate_in(score: i32) -> Option<i32> {
-    let plies = MATE - score.abs();
-    if plies > MAX_DEPTH as i32 {
+    if score.abs() < MATE_RANGE {
         return None;
     }
+    let plies = MATE - score.abs();
     Some((plies + 1) / 2 * score.signum())
 }
 
@@ -67,6 +70,7 @@ pub fn search(
     limits: &Limits,
     evaluator: &impl Evaluator,
     ordering: &impl MoveOrdering,
+    table: &mut Table,
     stop: &AtomicBool,
     mut on_step: impl FnMut(&Report),
 ) -> Report {
@@ -82,6 +86,7 @@ pub fn search(
         game,
         evaluator,
         ordering,
+        table,
         stop,
         node_limit: limits.nodes.unwrap_or(u64::MAX),
         deadline: limits.time.map(|time| start + time.hard),
@@ -123,6 +128,7 @@ struct Search<'a, E, O> {
     game: &'a mut Game,
     evaluator: &'a E,
     ordering: &'a O,
+    table: &'a mut Table,
     stop: &'a AtomicBool,
     node_limit: u64,
     deadline: Option<Instant>,
@@ -225,9 +231,26 @@ impl<E: Evaluator, O: MoveOrdering> Search<'_, E, O> {
         if let Some(score) = self.finished(&moves, ply) {
             return score;
         }
+
+        let hash = position.hash();
+        let known = self.table.get(hash, ply);
+        // The root must return a move and a line, not only a score.
+        if let Some(entry) = known.filter(|entry| ply > 0 && u32::from(entry.depth) >= depth) {
+            let settles = match entry.bound {
+                Bound::Exact => true,
+                Bound::Lower => entry.score >= beta,
+                Bound::Upper => entry.score <= alpha,
+            };
+            if settles {
+                return entry.score;
+            }
+        }
+        let hint = hint.or(known.and_then(|entry| entry.best));
         self.ordering.order(position, &mut moves, hint);
 
+        let first_alpha = alpha;
         let mut best = -INFINITY;
+        let mut best_move = None;
         let mut child_line = Vec::new();
         for &mv in moves.iter() {
             child_line.clear();
@@ -240,6 +263,7 @@ impl<E: Evaluator, O: MoveOrdering> Search<'_, E, O> {
             best = best.max(score);
             if score > alpha {
                 alpha = score;
+                best_move = Some(mv);
                 line.clear();
                 line.push(mv);
                 line.append(&mut child_line);
@@ -247,6 +271,22 @@ impl<E: Evaluator, O: MoveOrdering> Search<'_, E, O> {
                     break;
                 }
             }
+        }
+        if !self.stopped {
+            let bound = if best >= beta {
+                Bound::Lower
+            } else if best > first_alpha {
+                Bound::Exact
+            } else {
+                Bound::Upper
+            };
+            let entry = Entry {
+                depth: depth as u8,
+                bound,
+                score: best,
+                best: best_move,
+            };
+            self.table.put(hash, ply, entry);
         }
         best
     }
@@ -263,7 +303,15 @@ mod tests {
     fn run(game: &mut Game, depth: u32) -> Report {
         let stop = AtomicBool::new(false);
         let limits = Limits::depth(depth);
-        search(game, &limits, &Material, &GenerationOrder, &stop, |_| {})
+        search(
+            game,
+            &limits,
+            &Material,
+            &GenerationOrder,
+            &mut Table::new(0),
+            &stop,
+            |_| {},
+        )
     }
 
     fn game(fen: &str) -> Game {
@@ -335,12 +383,34 @@ mod tests {
                 &limits,
                 &Material,
                 &CapturesFirst,
+                &mut Table::new(0),
                 &stop,
                 |_| {},
             );
             assert_eq!(sorted.score, generated.score, "{fen}");
             assert!(sorted.nodes < generated.nodes, "{fen}");
         }
+    }
+
+    #[test]
+    fn remembering_positions_saves_work() {
+        let fen = "8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1";
+        let stop = AtomicBool::new(false);
+        let limits = Limits::depth(6);
+        let with = |megabytes| {
+            let mut table = Table::new(megabytes);
+            search(
+                &mut game(fen),
+                &limits,
+                &Material,
+                &CapturesFirst,
+                &mut table,
+                &stop,
+                |_| {},
+            )
+        };
+        assert!(with(1).nodes * 2 < with(0).nodes);
+        assert_eq!(with(1), with(1));
     }
 
     #[test]
@@ -400,6 +470,7 @@ mod tests {
             &limits,
             &Material,
             &GenerationOrder,
+            &mut Table::new(0),
             &stop,
             |_| {},
         );
@@ -420,6 +491,7 @@ mod tests {
             &limits,
             &Material,
             &GenerationOrder,
+            &mut Table::new(0),
             &stop,
             |step| depths.push(step.depth),
         );
@@ -435,6 +507,7 @@ mod tests {
             &limits,
             &Material,
             &GenerationOrder,
+            &mut Table::new(0),
             &stop,
             |_| {},
         );

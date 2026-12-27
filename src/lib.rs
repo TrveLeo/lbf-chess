@@ -13,6 +13,7 @@ pub mod perft;
 pub mod position;
 pub mod san;
 pub mod search;
+pub mod table;
 pub mod time;
 pub mod types;
 pub mod uci;

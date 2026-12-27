@@ -1,10 +1,11 @@
 use std::process::ExitCode;
 use std::time::Instant;
 
+use lbf_chess::engine::DEFAULT_HASH;
 use lbf_chess::perft::divide;
 use lbf_chess::position::Position;
 
-const USAGE: &str = "usage: lbf-chess [bench | perft <depth> [fen]]";
+const USAGE: &str = "usage: lbf-chess [bench [hash MB] | perft <depth> [fen]]";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -14,10 +15,7 @@ fn main() -> ExitCode {
             lbf_chess::uci::run(std::io::stdin().lock());
             Ok(())
         }
-        Some((command, [])) if command == "bench" => {
-            run_bench();
-            Ok(())
-        }
+        Some((command, rest)) if command == "bench" => run_bench(rest),
         Some((command, rest)) if command == "perft" => run_perft(rest),
         Some(_) => Err(USAGE.to_string()),
     };
@@ -30,12 +28,18 @@ fn main() -> ExitCode {
     }
 }
 
-fn run_bench() {
+fn run_bench(args: &[String]) -> Result<(), String> {
+    let megabytes = match args {
+        [] => DEFAULT_HASH,
+        [size] => size.parse().map_err(|_| USAGE)?,
+        _ => return Err(USAGE.to_string()),
+    };
     let start = Instant::now();
-    let nodes = lbf_chess::bench::bench();
+    let nodes = lbf_chess::bench::bench(megabytes);
     let seconds = start.elapsed().as_secs_f64();
     println!("nodes: {nodes}");
     println!("nodes per second: {:.0}", nodes as f64 / seconds);
+    Ok(())
 }
 
 /// The FEN may come as one quoted argument or as separate ones.
