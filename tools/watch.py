@@ -60,6 +60,23 @@ def latest_game(path):
     return None
 
 
+def place_in_pair(folder, tags):
+    """Which opening this is, and which of its two games."""
+    log = folder / "fastchess.log"
+    if not log.exists():
+        return ""
+    # In the first game of each pair, White is the same engine as in game 1.
+    with open(log, encoding="utf-8", errors="ignore") as file:
+        first = next((line for line in file if line.startswith("Started game 1 ")), "")
+    if f"({tags.get('White')} vs {tags.get('Black')})" in first:
+        order = "1ª"
+    elif f"({tags.get('Black')} vs {tags.get('White')})" in first:
+        order = "2ª"
+    else:
+        return ""
+    return f"{order} partida da abertura {tags.get('Round', '?')}"
+
+
 def number(value, places=1):
     return f"{value:+.{places}f}".replace(".", ",")
 
@@ -89,7 +106,7 @@ class Window(Gtk.Window):
         self.match = match
         self.shown = None
         self.tags, self.steps, self.index = {}, [], -1
-        self.status = ("", "")
+        self.status, self.place = ("", ""), ""
         self.speed, self.paused, self.timer = 2, False, None
         self.set_resizable(False)
         self.area = Gtk.DrawingArea()
@@ -110,6 +127,7 @@ class Window(Gtk.Window):
         if found is None or found[1] == self.shown:
             return False
         self.tags, self.shown = found
+        self.place = place_in_pair(path.parent, self.tags)
         try:
             self.steps = replay.steps(self.shown)
         except (ValueError, AttributeError):  # E.g. does not start from move 1.
@@ -176,7 +194,7 @@ class Window(Gtk.Window):
             if right:
                 self.text(context, right, LEFT + BOARD, y, color, align_right=True)
 
-        line(-1, f"Pretas: {self.tags.get('Black', '')}", INK)
+        line(-1, f"Pretas: {self.tags.get('Black', '')}", INK, self.place)
         over = bool(self.steps) and self.index + 1 == len(self.steps)
         count = f"lance {self.index // 2 + 1} de {(len(self.steps) + 1) // 2}"
         moves = f"{step.move}  ·  {count}" if step else ""
