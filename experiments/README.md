@@ -4,8 +4,8 @@ Cada pasta guarda um experimento: a pergunta, a configuração e o resultado, se
 
 | Experimento | Pergunta | Resultado |
 |---|---|---|
-| [bancada-iguais](bancada-iguais/) | A bancada vê diferença onde não existe? | Em andamento |
-| [bancada-metade-do-tempo](bancada-metade-do-tempo/) | A bancada percebe uma desvantagem conhecida? | Em andamento |
+| [bancada-iguais](bancada-iguais/) | A bancada vê diferença onde não existe? | Não: −3 Elo (−13 a +7) em 1.608 partidas |
+| [bancada-metade-do-tempo](bancada-metade-do-tempo/) | A bancada percebe uma desvantagem conhecida? | Sim: +117 Elo (83 a 153) em 238 partidas |
 
 ## Como funciona
 

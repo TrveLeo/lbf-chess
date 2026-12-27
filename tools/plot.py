@@ -39,11 +39,12 @@ def new_chart(title, subtitle, ylabel):
     return figure, axes
 
 
-def reference(axes, height, text):
+def reference(axes, height, text, below=False):
     axes.axhline(height, color=MUTED, linewidth=1, linestyle=(0, (4, 3)))
     axes.annotate(
         text, (1, height), xycoords=axes.get_yaxis_transform(),
-        xytext=(-2, 4), textcoords="offset points", ha="right", color=MUTED, fontsize=9,
+        xytext=(-2, -4 if below else 4), textcoords="offset points",
+        ha="right", va="top" if below else "bottom", color=MUTED, fontsize=9,
     )  # fmt: skip
 
 
@@ -89,7 +90,7 @@ def draw(pairs, sprt, folder):
     axes.set_xlim(0, 2 * len(pairs))
     axes.set_ylim(min(lower, *ratios) - 0.8, max(upper, *ratios) + 0.8)
     reference(axes, upper, f"Aceita {elo1:+g} Elo")
-    reference(axes, lower, f"Aceita {elo0:g} Elo")
+    reference(axes, lower, f"Aceita {elo0:g} Elo", below=True)
     save(figure, folder / "sprt.png")
 
 
