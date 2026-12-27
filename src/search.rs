@@ -207,7 +207,7 @@ mod tests {
 
     use super::*;
     use crate::eval::Material;
-    use crate::ordering::GenerationOrder;
+    use crate::ordering::{CapturesFirst, GenerationOrder};
 
     fn run(game: &mut Game, depth: u32) -> Report {
         let stop = AtomicBool::new(false);
@@ -259,6 +259,11 @@ mod tests {
                 let expected = full_search(&mut game, depth, 0);
                 let report = run(&mut game, depth);
                 assert_eq!(report.score, expected, "{fen} depth {depth}");
+
+                let stop = AtomicBool::new(false);
+                let limits = Limits::depth(depth);
+                let sorted = search(&mut game, &limits, &Material, &CapturesFirst, &stop, |_| {});
+                assert_eq!(sorted.score, expected, "{fen} depth {depth}, sorted");
             }
         }
     }

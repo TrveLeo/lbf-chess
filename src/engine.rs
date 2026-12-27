@@ -4,7 +4,7 @@ use std::sync::atomic::AtomicBool;
 
 use crate::eval::Material;
 use crate::game::Game;
-use crate::ordering::GenerationOrder;
+use crate::ordering::CapturesFirst;
 use crate::search::{Limits, Report, search};
 
 pub fn think(
@@ -13,5 +13,5 @@ pub fn think(
     stop: &AtomicBool,
     on_step: impl FnMut(&Report),
 ) -> Report {
-    search(game, limits, &Material, &GenerationOrder, stop, on_step)
+    search(game, limits, &Material, &CapturesFirst, stop, on_step)
 }
