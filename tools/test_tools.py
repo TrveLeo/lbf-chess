@@ -1,0 +1,86 @@
+"""Tests of the match tools: python3 -m unittest discover tools"""
+
+import pathlib
+import random
+import tempfile
+import unittest
+
+import matches
+import stats
+
+
+class Statistics(unittest.TestCase):
+    def test_elo_and_score_are_inverses(self):
+        self.assertEqual(stats.elo(0.5), 0)
+        self.assertAlmostEqual(stats.elo(stats.expected_score(35)), 35)
+
+    def test_estimate_contains_the_truth_as_often_as_promised(self):
+        generator = random.Random(1)
+        weights = [1, 4, 8, 6, 3]
+        mean = sum(w * p for w, p in zip(weights, stats.PAIR_POINTS)) / sum(weights) / 2
+        hits = 0
+        for _ in range(1000):
+            pairs = generator.choices(stats.PAIR_POINTS, weights, k=300)
+            _, low, high = stats.estimate_elo(pairs)
+            hits += low <= stats.elo(mean) <= high
+        self.assertTrue(930 <= hits <= 970, hits)
+
+    def test_likeliest_distribution_has_the_wanted_mean(self):
+        found = stats.likeliest([0.1, 0.2, 0.3, 0.2, 0.2], 0.51)
+        self.assertAlmostEqual(sum(found), 1)
+        mean = sum(p * points / 2 for p, points in zip(found, stats.PAIR_POINTS))
+        self.assertAlmostEqual(mean, 0.51)
+
+    def test_ratio_is_neutral_in_the_middle_and_symmetric(self):
+        even = [0.5, 1, 1, 1.5] * 100
+        self.assertAlmostEqual(stats.log_likelihood_ratio(even, -5, 5), 0)
+        better = [1, 1, 1.5, 0.5, 1.5] * 100
+        worse = [2 - points for points in better]
+        ratio = stats.log_likelihood_ratio(better, -5, 5)
+        self.assertGreater(ratio, 0)
+        self.assertAlmostEqual(stats.log_likelihood_ratio(worse, -5, 5), -ratio)
+
+    def test_sprt_makes_few_mistakes(self):
+        # Pairs with the variance of real matches and exactly 0 or +40 Elo.
+        # The hypotheses are far apart only to keep the simulation short.
+        generator = random.Random(1)
+        lower, upper = stats.sprt_bounds(0.05, 0.05)
+        for truth in (0, 40):
+            weights = stats.likeliest(
+                [0.05, 0.2, 0.5, 0.2, 0.05], stats.expected_score(truth)
+            )
+            wrong = 0
+            for _ in range(200):
+                pairs, ratio = [], 0
+                while lower < ratio < upper:
+                    pairs += generator.choices(stats.PAIR_POINTS, weights, k=5)
+                    ratio = stats.log_likelihood_ratio(pairs, 0, 40)
+                wrong += (ratio > 0) != (truth > 0)
+            self.assertLessEqual(wrong, 20, truth)
+
+
+class Reading(unittest.TestCase):
+    def test_results_are_counted_by_pair(self):
+        games = [
+            ("1", "New", "Old", "1-0", "normal"),
+            ("2", "New", "Old", "0-1", "normal"),
+            ("1", "Old", "New", "1/2-1/2", "normal"),
+            ("2", "Old", "New", "1-0", "time forfeit"),
+            ("3", "New", "Old", "1-0", "normal"),
+        ]
+        text = ""
+        for number, white, black, result, ending in games:
+            text += f'[Event "x"]\n[Round "{number}"]\n[White "{white}"]\n'
+            text += f'[Black "{black}"]\n[Result "{result}"]\n'
+            text += f'[Termination "{ending}"]\n\n1. e4 {result}\n\n'
+        with tempfile.TemporaryDirectory() as folder:
+            path = pathlib.Path(folder) / "games.pgn"
+            path.write_text(text)
+            results = matches.read_results(path, "New")
+        self.assertEqual((results.wins, results.draws, results.losses), (2, 1, 2))
+        self.assertEqual(results.pairs, [1.5, 0])
+        self.assertEqual(results.problems, {"time forfeit": 1})
+
+
+if __name__ == "__main__":
+    unittest.main()

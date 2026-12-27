@@ -1,0 +1,20 @@
+[new]
+name = "1.0.0"
+revision = "v1.0.0"
+
+[base]
+name = "1.0.0 (metade do tempo)"
+revision = "v1.0.0"
+tc = "2.5+0.025"
+
+[test]
+tc = "5+0.05"   # segundos por lado + segundos por lance
+hash = 16       # MB por engine
+seed = 1        # sorteio das aberturas
+
+[sprt]
+elo0 = 0
+elo1 = 10
+alpha = 0.05
+beta = 0.05
+max_games = 10000

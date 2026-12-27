@@ -1,0 +1,126 @@
+"""Playing matches with fastchess and reading their results."""
+
+import collections
+import dataclasses
+import hashlib
+import pathlib
+import platform
+import shutil
+import subprocess
+
+import pgn
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+OPENINGS = ROOT / "tools/openings.pgn"
+CLEAN_ENDINGS = {"normal", "adjudication"}
+
+
+def git(*args):
+    return subprocess.run(
+        ["git", *args], cwd=ROOT, capture_output=True, text=True, check=True
+    ).stdout.strip()
+
+
+def output(*command):
+    return subprocess.run(
+        command, stdin=subprocess.DEVNULL, capture_output=True, text=True, check=True
+    ).stdout.strip()
+
+
+def sha256(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def processor():
+    try:
+        info = pathlib.Path("/proc/cpuinfo").read_text()
+        return next(
+            line.split(":", 1)[1].strip()
+            for line in info.splitlines()
+            if line.startswith("model name")
+        )
+    except (OSError, StopIteration):
+        return platform.processor() or platform.machine()
+
+
+def find_fastchess(parser, name):
+    path = shutil.which(name)
+    if path is None:
+        parser.error(f"fastchess not found: {name}")
+    return path
+
+
+def command(fastchess, engines, rounds, seed, openings, games_file, cpus=None, sprt=None):
+    """`engines` are two (name, binary, extra settings); the first is the new one.
+
+    Each round is a pair of games with the same opening and swapped colors.
+    `cpus` is a list like "0,2,4,6": one game runs on each.
+    """
+    line = ["taskset", "-c", cpus] if cpus else []
+    line.append(fastchess)
+    for name, binary, settings in engines:
+        line += ["-engine", f"cmd={binary}", f"name={name}", *settings]
+    line += [
+        "-each", "proto=uci",
+        "-rounds", str(rounds), "-repeat",
+        "-concurrency", str(len(cpus.split(",")) if cpus else 1),
+        "-openings", f"file={openings}", "format=pgn", "order=random",
+        "-srand", str(seed),
+        "-pgnout", f"file={games_file}",
+        "-recover",
+    ]  # fmt: skip
+    if sprt:
+        # The default model measures another kind of Elo.
+        line += ["-sprt", *(f"{k}={v}" for k, v in sprt.items()), "model=logistic"]
+    return line
+
+
+def play(line, folder):
+    with open(folder / "fastchess.log", "w") as log:
+        subprocess.run(line, cwd=folder, stdout=log, stderr=log, check=True)
+
+
+@dataclasses.dataclass
+class Results:
+    wins: int
+    draws: int
+    losses: int
+    # Points of the new engine in each complete pair, in the order they ended.
+    pairs: list
+    endings: dict
+
+    @property
+    def games(self):
+        return self.wins + self.draws + self.losses
+
+    @property
+    def problems(self):
+        """Crashes, illegal moves and losses on time."""
+        return {end: n for end, n in self.endings.items() if end not in CLEAN_ENDINGS}
+
+
+def read_results(games_file, new_name):
+    points = []
+    pairs = []
+    open_pairs = {}
+    endings = collections.Counter()
+    for tags, _ in pgn.read_games(games_file):
+        endings[tags.get("Termination", "?")] += 1
+        if tags["Result"] == "1/2-1/2":
+            score = 0.5
+        else:
+            winner = tags["White" if tags["Result"] == "1-0" else "Black"]
+            score = 1 if winner == new_name else 0
+        points.append(score)
+        number = tags["Round"]
+        if number in open_pairs:
+            pairs.append(open_pairs.pop(number) + score)
+        else:
+            open_pairs[number] = score
+    return Results(
+        wins=points.count(1),
+        draws=points.count(0.5),
+        losses=points.count(0),
+        pairs=pairs,
+        endings=dict(endings),
+    )

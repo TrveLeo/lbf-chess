@@ -29,7 +29,7 @@ cargo test
 
 `bench` busca posições fixas e informa quantas visitou. `perft 5` conta todas as sequências de 5 lances a partir da posição inicial (4.865.609). É assim que conferimos as regras.
 
-Partidas de teste entre versões usam o [fastchess](https://github.com/Disservin/fastchess) e `tools/run_match.py`.
+Os experimentos, com o método e os resultados, ficam em [experiments](experiments/).
 
 Licença: [MIT](LICENSE).
 
@@ -60,6 +60,6 @@ cargo test
 
 `bench` searches fixed positions and reports how many it visited. `perft 5` counts every sequence of 5 moves from the starting position (4,865,609). This is how we check the rules.
 
-Test games between versions use [fastchess](https://github.com/Disservin/fastchess) and `tools/run_match.py`.
+Experiments, with the method and the results, are in [experiments](experiments/) (in Portuguese).
 
 License: [MIT](LICENSE).

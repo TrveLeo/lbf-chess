@@ -1,0 +1,34 @@
+# Experimentos
+
+Cada pasta guarda um experimento: a pergunta, a configuração e o resultado, seja positivo, negativo ou inconclusivo.
+
+| Experimento | Pergunta | Resultado |
+|---|---|---|
+| [bancada-iguais](bancada-iguais/) | A bancada vê diferença onde não existe? | Em andamento |
+| [bancada-metade-do-tempo](bancada-metade-do-tempo/) | A bancada percebe uma desvantagem conhecida? | Em andamento |
+
+## Como funciona
+
+1. Copie a pasta [modelo](modelo/) e escreva a hipótese, a configuração e a regra de parada.
+2. Faça o commit **antes** das partidas. O programa se recusa a começar se o experimento ou as ferramentas tiverem mudanças sem commit.
+3. Execute o teste, com um núcleo do processador por partida simultânea:
+
+   ```
+   tools/run_experiment.py experiments/nome --cpus 0,2,4,6 --fastchess caminho/do/fastchess
+   ```
+
+4. Escreva a conclusão a partir de `result.json`, `elo.png` e `sprt.png`.
+
+É preciso ter Linux, Python 3.12, `matplotlib`, Rust e [fastchess](https://github.com/Disservin/fastchess).
+
+## Como a força é medida
+
+As duas versões jogam entre si, sempre em duplas de partidas: mesma abertura, cores trocadas. O teste (SPRT) compara duas hipóteses, 0 e +10 Elo, e para assim que a evidência basta para escolher uma delas, com 5% de risco de erro para cada lado. O limite é de 10.000 partidas.
+
+- **Aceitou +10:** a técnica funcionou.
+- **Aceitou 0:** não há evidência do ganho mínimo procurado.
+- **Chegou ao limite:** inconclusivo.
+
+O Elo é publicado com intervalo de 95%. Como o teste para quando a evidência se acumula, a estimativa tende a exagerar um pouco a diferença. Os valores comparam versões da LBF Chess entre si e não equivalem ao rating de sites de xadrez.
+
+As [aberturas](../tools/openings.pgn) são 5.000 sequências de 8 meios-lances sorteados, geradas por [examples/openings.rs](../examples/openings.rs).

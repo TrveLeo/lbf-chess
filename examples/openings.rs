@@ -10,7 +10,7 @@ use std::sync::atomic::AtomicBool;
 
 use lbf_chess::eval::Material;
 use lbf_chess::game::{Game, Status};
-use lbf_chess::ordering::GenerationOrder;
+use lbf_chess::ordering::CapturesFirst;
 use lbf_chess::position::Position;
 use lbf_chess::san::san;
 use lbf_chess::search::{Limits, search};
@@ -50,7 +50,7 @@ fn random_opening(state: &mut u64) -> Option<(Position, Vec<String>)> {
         &mut game,
         &CHECK_LIMITS,
         &Material,
-        &GenerationOrder,
+        &CapturesFirst,
         &mut Table::new(0),
         &stop,
         |_| {},
