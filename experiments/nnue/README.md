@@ -95,6 +95,22 @@ A matemática do treino também foi conferida: os gradientes batem com a medida 
 
 **Custo.** Em 100 posições de meio de jogo, a engine com a rede visita 21% menos posições por segundo, mais que os 13% previstos no protótipo.
 
+### Segunda geração
+
+Escrito antes de gerar os dados. A receita é a mesma da primeira, com estas diferenças:
+
+- **Quem joga:** a versão 1.3.0, que já usa a primeira rede, dos dois lados. A semente é 102.
+- **Treino:** começa do zero e usa só as partidas novas. Taxa de aprendizado e duração são escolhidas de novo, do mesmo jeito.
+- **Prevê melhor:** a comparação passa a ser com a primeira rede, a avaliação atual da engine, nas partidas separadas da nova coleta.
+- **Teste de força:** contra a versão 1.3.0.
+
+```
+git checkout v1.3.0
+cargo run --release --example selfplay -- matches/nnue-dados-2 140000 102
+```
+
+Esperamos um ganho bem menor que o da primeira. As partidas são melhores, mas a rede tem o mesmo tamanho e já aprendeu o mais fácil.
+
 ## Regra de decisão
 
 Teste SPRT contra a versão anterior, com o mesmo tempo para os dois lados: 0 contra +10 Elo, 5% de risco de erro para cada lado, limite de 10.000 partidas, 5 segundos por lado mais 0,05 por lance.
