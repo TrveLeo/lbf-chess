@@ -476,10 +476,12 @@ fn main() {
     let scale = fit_scale(training.iter().map(|s| (score(s).into(), points(s))));
 
     // The current evaluation gets a scale of its own, so that it is not blamed
-    // for being, say, too optimistic.
+    // for being, say, too optimistic. It is fitted to the target, which is what
+    // measures the errors: fitted to the results alone, a network would seem
+    // better than itself.
     let step = training.len().div_ceil(1_000_000);
     let some = training.iter().step_by(step);
-    let current_scale = fit_scale(some.map(|s| (current_evaluation(s), points(s))));
+    let current_scale = fit_scale(some.map(|s| (current_evaluation(s), target(s, scale))));
     let current = errors(&held_out, scale, threads, |sample| {
         sigmoid(current_evaluation(sample) as f32 / current_scale)
     });

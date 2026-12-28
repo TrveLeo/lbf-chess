@@ -120,6 +120,12 @@ cargo run --release --example selfplay -- matches/nnue-dados-2 700000 102
 
 Como a quantidade, o esforço e o professor mudam juntos, um ganho não dirá qual dos três foi a causa.
 
+**Terceira mudança, no mesmo dia, antes de treinar com qualquer partida da nova coleta.** A verificação "prevê melhor" favorecia a rede nova. Comparada com ela mesma, a primeira rede parecia melhor: vantagem de 0,00036 (intervalo de 95%: 0,00031 a 0,00042), quando o certo é zero. Uma segunda rede igual à primeira poderia passar.
+
+A causa era a conversão da nota da avaliação atual em um número de 0 a 1. Ela era ajustada só aos resultados das partidas, mas o erro é medido contra a mistura de 70% da nota e 30% do resultado. Agora é ajustada à mesma mistura. A vantagem da rede sobre ela mesma caiu para 0,000008 (0,000005 a 0,000011). Não chega a zero, então uma diferença desse tamanho não indica melhora.
+
+O treino não muda: o mesmo comando gera a mesma primeira rede. A vantagem dela sobre a avaliação antiga, de 0,00271, foi medida com a conversão anterior e não foi recalculada. Ela é mais de sete vezes maior que o desvio encontrado aqui.
+
 Esperamos um ganho bem menor que o da primeira. As partidas são melhores, mas a rede tem o mesmo tamanho e já aprendeu o mais fácil.
 
 ## Regra de decisão
