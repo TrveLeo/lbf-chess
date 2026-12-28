@@ -41,6 +41,7 @@ BOARD = 8 * CELL
 LEFT, TOP = 2 * MARGIN + BAR, MARGIN + LINE
 # The chart goes to the right of the board; its left margin holds the scale.
 CHART_LEFT, CHART_WIDTH = LEFT + BOARD + 70, 400
+CHART_GAP = 56  # Between two charts, for the scale of one and the title of the other.
 WIDTH = CHART_LEFT + CHART_WIDTH + 2 * MARGIN
 HEIGHT = TOP + BOARD + 5 * LINE + MARGIN
 LIGHT, DARK, RECENT = (0.93, 0.93, 0.87), (0.46, 0.58, 0.36), (0.96, 0.86, 0.35)
@@ -106,21 +107,25 @@ def number(value, places=1):
     return f"{value:+.{places}f}".replace(".", ",").replace("-", "−")
 
 
+def signed(value):
+    return number(value, 0) if value else "0"
+
+
 def standing(folder):
     """How the match is going, from the last summary in the log."""
     log = tail(folder / "fastchess.log") if (folder / "fastchess.log").exists() else ""
     elo = matches.elo_history(log)
     games = re.findall(r"Games: (\d+), Wins: (\d+), Losses: (\d+), Draws: (\d+)", log)
     names = re.findall(r"Results of (.+) vs (.+) \(", log)
-    ratio = re.findall(r"LLR: (-?[\d.]+) .*?\((-?[\d.]+), (-?[\d.]+)\)", log)
+    evidence = matches.sprt_history(log)
     if not (elo and games and names):
         return "Aguardando o primeiro resumo", ""
     total, wins, losses, draws = games[-1]
     first = f"{names[-1][0]}: {wins} V, {draws} E, {losses} D em {total} partidas"
     _, value, margin = elo[-1]
     second = f"Elo {number(value, 0)} ± {margin:.0f}"
-    if ratio:
-        now, low, high = map(float, ratio[-1])
+    if evidence:
+        _, now, low, high, *_ = evidence[-1]
         second += f" · evidência {number(now)} (termina em {number(low)} ou {number(high)})"
     return first, second
 
@@ -157,7 +162,7 @@ class Window(Gtk.Window):
         self.start = replay.START
         self.status, self.place = ("", ""), ("", "")
         self.folder, self.log_size = None, None
-        self.history, self.new_engine = [], ""
+        self.history, self.evidence, self.new_engine = [], [], ""
         self.collection, self.progress_size = None, None
         self.training = []
         self.speed, self.paused, self.timer = 2, False, None
@@ -186,6 +191,7 @@ class Window(Gtk.Window):
             self.log_size = (log, log.stat().st_size)
             text = log.read_text(errors="ignore")
             self.history = matches.elo_history(text)
+            self.evidence = matches.sprt_history(text)
             names = re.findall(r"Results of (.+) vs .+ \(", text)
             self.new_engine = names[-1] if names else ""
             self.status = standing(self.folder)
@@ -336,30 +342,74 @@ class Window(Gtk.Window):
             context.stroke()
 
     def draw_chart(self, context):
-        """How the estimated Elo changed during the match, like elo.png."""
-        self.text(context, "Diferença de força estimada (Elo)", CHART_LEFT, TOP - 9, INK)
+        """How the estimated Elo changed during the match, like elo.png.
+
+        Under it, in a test that decides when to stop, the evidence, like sprt.png.
+        """
         rows = self.history
+        title = "Diferença de força estimada (Elo)"
         if len(rows) < 2:
+            self.text(context, title, CHART_LEFT, TOP - 9, INK)
             text = "O gráfico começa depois de dois resumos."
             self.text(context, text, CHART_LEFT, TOP + 18, FAINT)
             return
         last, value, margin = rows[-1]
-        now = f"{number(value, 0)} ± {margin:.0f}"
-        self.text(context, now, CHART_LEFT + CHART_WIDTH, TOP - 9, INK, True)
         # Early estimates swing too much to fit in the chart.
         settled = [row for row in rows if row[0] >= last * 0.1]
         low = min(0, *(value - margin for _, value, margin in settled))
         high = max(0, *(value + margin for _, value, margin in settled))
-        space = 0.08 * (high - low)
-        low, high = low - space, high + space
+        evidence = self.evidence
+        height = (BOARD - CHART_GAP) // 2 if evidence else BOARD
+        self.text(context, title, CHART_LEFT, TOP - 9, INK)
+        now = f"{number(value, 0)} ± {margin:.0f}"
+        self.text(context, now, CHART_LEFT + CHART_WIDTH, TOP - 9, INK, True)
+        band = [(games, value + margin) for games, value, margin in rows]
+        band += [(games, value - margin) for games, value, margin in reversed(rows)]
+        line = [(games, value) for games, value, _ in rows]
+        self.draw_plot(context, TOP, height, last, (low, high), line, band, {0: ""})
+        notes = [
+            "Linha: estimativa. Faixa: margem de 95%.",
+            "Tracejado: forças iguais.",
+            f"Acima de 0: {self.new_engine} na frente.",
+        ]
+        if evidence:
+            _, ratio, lower, upper, elo0, elo1 = evidence[-1]
+            top = TOP + height + CHART_GAP
+            self.text(context, "Evidência acumulada (SPRT)", CHART_LEFT, top - 9, INK)
+            self.text(context, number(ratio), CHART_LEFT + CHART_WIDTH, top - 9, INK, True)
+            line = [(0, 0), *((row[0], row[1]) for row in evidence)]
+            ratios = [ratio for _, ratio in line]
+            limits = {
+                upper: f"Aceita {signed(elo1)} Elo",
+                lower: f"Aceita {signed(elo0)} Elo",
+            }
+            span = min(lower, *ratios), max(upper, *ratios)
+            self.draw_plot(context, top, height, last, span, line, [], limits)
+            notes = [
+                f"Elo: faixa de 95%; acima de 0, {self.new_engine} na frente.",
+                "Evidência: o teste termina quando a linha",
+                "cruza um dos limites tracejados.",
+            ]
+        self.text(context, "Partidas", CHART_LEFT, TOP + BOARD + 18 + LINE, FAINT)
+        for row, note in enumerate(notes, 2):
+            y = TOP + BOARD + 18 + row * LINE
+            self.text(context, note, CHART_LEFT, y, FAINT)
+
+    def draw_plot(self, context, top, height, last, span, line, band, limits):
+        """A line, with a band behind it, over the games played.
+
+        `limits` has the heights of the dashed lines and the text of each one.
+        """
+        space = 0.08 * (span[1] - span[0])
+        low, high = span[0] - space, span[1] + space
 
         def across(games):
             return CHART_LEFT + CHART_WIDTH * games / last
 
-        def down(elo):
-            return TOP + BOARD * (high - elo) / (high - low)
+        def down(value):
+            return top + height * (high - value) / (high - low)
 
-        step = round_step(high - low, 7)
+        step = round_step(high - low, height / 70)
         marks = range(math.ceil(low / step) * step, math.floor(high) + 1, step)
         for mark in marks:
             label = "0" if mark == 0 else number(mark, 0)
@@ -369,19 +419,17 @@ class Window(Gtk.Window):
             label = f"{mark:,}".replace(",", ".")
             end = mark == last
             x = across(mark) + (4 if end else 4 * len(label) if mark else 0)
-            self.text(context, label, x, TOP + BOARD + 18, FAINT, mark > 0)
-        self.text(context, "Partidas", CHART_LEFT, TOP + BOARD + 18 + LINE, FAINT)
+            self.text(context, label, x, top + height + 18, FAINT, mark > 0)
 
         context.save()
-        context.rectangle(CHART_LEFT, TOP, CHART_WIDTH, BOARD)
+        context.rectangle(CHART_LEFT, top, CHART_WIDTH, height)
         context.clip()
-        for games, value, margin in rows:
-            context.line_to(across(games), down(value + margin))
-        for games, value, margin in reversed(rows):
-            context.line_to(across(games), down(value - margin))
-        context.close_path()
-        context.set_source_rgb(*ELO_BAND)
-        context.fill()
+        if band:
+            for games, value in band:
+                context.line_to(across(games), down(value))
+            context.close_path()
+            context.set_source_rgb(*ELO_BAND)
+            context.fill()
         context.set_source_rgba(1, 1, 1, 0.1)
         for mark in marks:
             context.rectangle(CHART_LEFT, round(down(mark)), CHART_WIDTH, 1)
@@ -389,25 +437,21 @@ class Window(Gtk.Window):
         context.set_source_rgb(*FAINT)
         context.set_line_width(1)
         context.set_dash([4, 3])
-        context.move_to(CHART_LEFT, down(0))
-        context.line_to(CHART_LEFT + CHART_WIDTH, down(0))
-        context.stroke()
+        for limit in limits:
+            context.move_to(CHART_LEFT, down(limit))
+            context.line_to(CHART_LEFT + CHART_WIDTH, down(limit))
+            context.stroke()
         context.set_dash([])
         context.set_source_rgb(*ELO)
         context.set_line_width(2)
-        for games, value, _ in rows:
+        for games, value in line:
             context.line_to(across(games), down(value))
         context.stroke()
         context.restore()
-
-        notes = [
-            "Linha: estimativa. Faixa: margem de 95%.",
-            "Tracejado: forças iguais.",
-            f"Acima de 0: {self.new_engine} na frente.",
-        ]
-        for row, note in enumerate(notes, 2):
-            y = TOP + BOARD + 18 + row * LINE
-            self.text(context, note, CHART_LEFT, y, FAINT)
+        # Inside the limits, on the left, where the line starts far from both.
+        for limit, text in limits.items():
+            y = down(limit) + (16 if limit > 0 else -7)
+            self.text(context, text, CHART_LEFT + 4, y, FAINT)
 
     def draw_training(self, context):
         """How the errors of the network change from one pass to the next."""

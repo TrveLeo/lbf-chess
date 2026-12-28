@@ -96,6 +96,14 @@ class Reading(unittest.TestCase):
             log += "Started game 9 of 60 (New vs Old)\n"
         self.assertEqual(matches.elo_history(log), [(40, -3.5, 41.2), (60, 8.0, 30.0)])
 
+    def test_sprt_history_reads_the_evidence_and_the_limits(self):
+        log = "Elo: 8.00 +/- 30.00, nElo: 1.00 +/- 2.00\nLOS: 50.00 %\n"
+        log += "Games: 40, Wins: 1, Losses: 1, Draws: 38, Points: 20.0 (50.00 %)\n"
+        log += "Ptnml(0-2): [0, 1, 18, 1, 0], WL/DD Ratio: 0.10\n"
+        self.assertEqual(matches.sprt_history(log), [])
+        log += "LLR: -0.25 (-8.5%) (-2.94, 2.94) [-10.00, 0.00]\n"
+        self.assertEqual(matches.sprt_history(log), [(40, -0.25, -2.94, 2.94, -10, 0)])
+
 
 class Collecting(unittest.TestCase):
     def batch(self, first, seconds, **changes):

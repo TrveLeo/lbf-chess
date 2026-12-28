@@ -92,6 +92,21 @@ def elo_history(log):
     return [(int(games), float(elo), float(margin)) for elo, margin, games in found]
 
 
+def sprt_history(log):
+    """The evidence in each summary of a fastchess log, when it runs an SPRT.
+
+    Each item has the games played, the log-likelihood ratio, the two values
+    that end the test and the two Elo differences being compared.
+    """
+    value = r"(-?[\d.]+)"
+    summary = (
+        rf"^Games: (\d+),.*\n(?:Ptnml.*\n)?"
+        rf"LLR: {value} .*?\({value}, {value}\) \[{value}, {value}\]"
+    )
+    found = re.findall(summary, log, re.MULTILINE)
+    return [(int(games), *map(float, values)) for games, *values in found]
+
+
 def play(line, folder):
     with open(folder / "fastchess.log", "w") as log:
         subprocess.run(line, cwd=folder, stdout=log, stderr=log, check=True)
