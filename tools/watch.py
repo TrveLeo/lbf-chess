@@ -1,13 +1,17 @@
 #!/usr/bin/env python3
-"""Shows the games of the match being played, in a small window.
+"""Shows the games being played, in a small window.
 
 Example:
     taskset -c 8-11 tools/watch.py
 
+It follows matches played by fastchess and games that examples/selfplay.rs plays
+to collect training samples, whichever is the latest.
+
 fastchess records each game when it ends, so this replays the latest finished
 one and then moves on to the next. The bar shows the scores the engines gave
 while playing, and the chart shows the summaries that fastchess writes every few
-games: nothing is calculated again and the match is not disturbed.
+games: nothing is calculated again and the match is not disturbed. In a
+collection, the charts show the statistics that selfplay writes for each batch.
 
 Needs PyGObject with GTK 3. Window text is in Portuguese.
 """
@@ -17,6 +21,7 @@ import math
 import os
 import pathlib
 import re
+import time
 
 import gi
 
@@ -24,6 +29,7 @@ gi.require_version("Gdk", "3.0")
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gdk, GLib, Gtk
 
+import collection
 import matches
 import replay
 
@@ -44,6 +50,7 @@ SPEEDS = [None, 0.25, 0.5, 1, 2, 4]
 END_PAUSE = 4
 REFRESH = 2  # Seconds between looks at the match log.
 TAIL = 60_000  # Bytes; a game takes a few thousand.
+STOPPED = 60  # Seconds without a new game that mean the collection stopped.
 
 
 def tail(path):
@@ -115,6 +122,21 @@ def standing(folder):
     return first, second
 
 
+def thousands(value):
+    return f"{value:,.0f}".replace(",", ".")
+
+
+def millions(value):
+    return f"{value / 1e6:.2f} milhões".replace(".", ",")
+
+
+def duration(seconds):
+    minutes = round(seconds / 60)
+    if minutes < 60:
+        return f"{minutes} min"
+    return f"{minutes // 60} h {minutes % 60:02} min"
+
+
 def round_step(span, count):
     """A round distance between the marks of a scale with about `count` marks."""
     rough = max(span, 1) / count
@@ -125,13 +147,14 @@ def round_step(span, count):
 
 class Window(Gtk.Window):
     def __init__(self, match):
-        super().__init__(title="LBF Chess: partidas do teste")
+        super().__init__(title="LBF Chess: partidas")
         self.match = match
         self.shown = None
         self.tags, self.steps, self.index = {}, [], -1
         self.status, self.place = ("", ""), ("", "")
         self.folder, self.log_size = None, None
         self.history, self.new_engine = [], ""
+        self.collection, self.progress_size = None, None
         self.speed, self.paused, self.timer = 2, False, None
         self.set_resizable(False)
         self.area = Gtk.DrawingArea()
@@ -144,7 +167,15 @@ class Window(Gtk.Window):
         GLib.timeout_add_seconds(REFRESH, self.refresh)
 
     def refresh(self):
-        """Reads the match log again if it grew, whatever game is on screen."""
+        """Reads the statistics again if they grew, whatever game is on screen."""
+        progress = self.folder / "progress.jsonl" if self.folder else None
+        if progress and progress.exists():
+            if self.progress_size != (progress, progress.stat().st_size):
+                self.progress_size = (progress, progress.stat().st_size)
+                self.collection = collection.read(progress.read_text(errors="ignore"))
+            self.area.queue_draw()  # The time left changes on its own.
+        elif self.progress_size:
+            self.collection, self.progress_size = None, None
         log = self.folder / "fastchess.log" if self.folder else None
         if log and log.exists() and self.log_size != (log, log.stat().st_size):
             self.log_size = (log, log.stat().st_size)
@@ -167,13 +198,22 @@ class Window(Gtk.Window):
         if found is None or found[1] == self.shown:
             return False
         self.tags, self.shown = found
-        self.place = place_in_pair(self.folder, self.tags)
+        self.place = self.find_place()
         try:
             self.steps = replay.steps(self.shown)
         except (ValueError, AttributeError):  # E.g. does not start from move 1.
             self.steps = []
         self.index = -1
         return bool(self.steps)
+
+    @property
+    def collecting(self):
+        return self.tags.get("Event") == "Self-play"
+
+    def find_place(self):
+        if self.collecting:
+            return f"Partida {thousands(int(self.tags['Round']))}", ""
+        return place_in_pair(self.folder, self.tags)
 
     def advance(self):
         """Shows the next move and schedules the one after it."""
@@ -187,7 +227,7 @@ class Window(Gtk.Window):
         self.area.queue_draw()
         if self.index + 1 == len(self.steps):
             # The first game of the pair may have ended in the meantime.
-            self.place = place_in_pair(self.folder, self.tags)
+            self.place = self.find_place()
             self.schedule(END_PAUSE)
         else:
             pace = SPEEDS[self.speed]
@@ -229,7 +269,10 @@ class Window(Gtk.Window):
         # Opening moves have no score; the bar keeps the last one known.
         scores = [s.score for s in self.steps[: self.index + 1] if s.score is not None]
         self.draw_bar(context, scores[-1] if scores else 0)
-        self.draw_chart(context)
+        if self.collecting:
+            self.draw_collection(context)
+        else:
+            self.draw_chart(context)
 
         def line(row, text, color=FAINT, right=None):
             y = TOP - 9 if row < 0 else TOP + BOARD + 18 + row * LINE
@@ -350,6 +393,133 @@ class Window(Gtk.Window):
             y = TOP + BOARD + 18 + row * LINE
             self.text(context, note, CHART_LEFT, y, FAINT)
 
+    def draw_collection(self, context):
+        """How the collection of training samples is going."""
+        right = CHART_LEFT + CHART_WIDTH
+        self.text(context, "Coleta de posições para o treino", CHART_LEFT, TOP - 9, INK)
+        now = self.collection
+        if now is None:
+            text = "Os gráficos começam depois do primeiro lote de partidas."
+            self.text(context, text, CHART_LEFT, TOP + 18, FAINT)
+            return
+        idle = time.time() - (self.folder / "games.pgn").stat().st_mtime
+        since_batch = time.time() - (self.folder / "progress.jsonl").stat().st_mtime
+        if now.finished:
+            state, left = "terminada", ""
+        elif idle > STOPPED:
+            state, left = f"parada há {duration(idle)}", ""
+        else:
+            seconds = now.seconds_left(since_batch)
+            end = time.localtime(time.time() + seconds)
+            state = time.strftime("termina perto das %H:%M", end)
+            left = f"faltam {duration(seconds)}"
+        self.text(context, state, right, TOP - 9, INK, True)
+
+        share = min(now.games / now.goal, 1)
+        context.set_source_rgb(*ELO_BAND)
+        context.rectangle(CHART_LEFT, TOP, CHART_WIDTH, 12)
+        context.fill()
+        context.set_source_rgb(*ELO)
+        context.rectangle(CHART_LEFT, TOP, CHART_WIDTH * share, 12)
+        context.fill()
+        done = f"{thousands(now.games)} de {thousands(now.goal)} partidas ({share:.0%})"
+        self.text(context, done, CHART_LEFT, TOP + 30, INK)
+        self.text(context, left, right, TOP + 30, INK, True)
+        averages = [
+            f"{thousands(now.samples)} posições",
+            f"{now.plies / 2:.0f} lances por partida",
+            f"distância {now.depth:.1f}".replace(".", ","),
+        ]
+        self.text(context, "  ·  ".join(averages), CHART_LEFT, TOP + 50, FAINT)
+
+        self.draw_speeds(context, TOP + 84, now.speeds)
+        self.draw_outcomes(context, TOP + 232, now)
+        pawns = {column: number(column - 10, 0) for column in (5, 15)}
+        pawns |= {0: "≤ −10", 10: "0", 20: "≥ +10"}
+        title = "Notas, em peões (acima de 0: brancas melhores)"
+        self.draw_columns(context, TOP + 310, title, now.scores, pawns)
+        pieces = {n - 2: str(n) for n in (2, 8, 14, 20, 26, 32)}
+        title = "Peças no tabuleiro"
+        self.draw_columns(context, TOP + 458, title, now.pieces[2:], pieces)
+
+    def draw_speeds(self, context, y, speeds):
+        """Samples per hour in each batch. `y` is the line of the title."""
+        self.text(context, "Posições por hora, em cada lote", CHART_LEFT, y, INK)
+        last, speed = speeds[-1]
+        right = CHART_LEFT + CHART_WIDTH
+        self.text(context, f"agora {millions(speed)}", right, y, INK, True)
+        top, height = y + 10, 90
+        high = 1.1 * max(speed for _, speed in speeds)
+        step = round_step(high, 3)
+        for mark in range(0, int(high) + 1, step):
+            level = top + height * (1 - mark / high)
+            context.set_source_rgba(1, 1, 1, 0.1)
+            context.rectangle(CHART_LEFT, round(level), CHART_WIDTH, 1)
+            context.fill()
+            label = f"{mark / 1e6:g} mi".replace(".", ",") if mark else "0"
+            self.text(context, label, CHART_LEFT - 8, level + 4, FAINT, True)
+        context.set_source_rgb(*ELO)
+        context.set_line_width(2)
+        context.new_path()  # Texts leave a point behind.
+        for games, speed in speeds:
+            context.line_to(
+                CHART_LEFT + CHART_WIDTH * games / last, top + height * (1 - speed / high)
+            )
+        context.stroke()
+        if len(speeds) == 1:
+            context.arc(right - 4, top + height * (1 - speed / high), 4, 0, 2 * math.pi)
+            context.fill()
+        self.text(context, "0", CHART_LEFT, top + height + 16, FAINT)
+        label = f"{thousands(last)} partidas"
+        self.text(context, label, right, top + height + 16, FAINT, True)
+
+    def draw_outcomes(self, context, y, now):
+        self.text(context, "Resultados das partidas", CHART_LEFT, y, INK)
+        outcomes = [
+            ("Brancas", now.white, (0.93, 0.93, 0.93)),
+            ("Empates", now.draws, (0.55, 0.55, 0.55)),
+            ("Pretas", now.black, (0.30, 0.30, 0.30)),
+        ]
+        x = CHART_LEFT
+        for place, (name, games, color) in enumerate(outcomes):
+            width = CHART_WIDTH * games / now.games
+            context.set_source_rgb(*color)
+            context.rectangle(x, y + 10, max(width - 2, 0), 16)
+            context.fill()
+            x += width
+            # Names stay in fixed places, so that they never overlap.
+            left = CHART_LEFT + place * CHART_WIDTH / 3
+            context.rectangle(left, y + 35, 9, 9)
+            context.fill()
+            label = f"{name} {100 * games / now.games:.1f}%".replace(".", ",")
+            self.text(context, label, left + 15, y + 44, FAINT)
+
+    def draw_columns(self, context, y, title, values, labels):
+        """A column for each value; `labels` has the names of some of them."""
+        self.text(context, title, CHART_LEFT, y, INK)
+        top, height, width = y + 10, 90, CHART_WIDTH / len(values)
+        total, high = max(sum(values), 1), max(*values, 1)
+        peak = f"{100 * high / total:.0f}%"
+        self.text(context, peak, CHART_LEFT - 8, top + 8, FAINT, True)
+        self.text(context, "0", CHART_LEFT - 8, top + height + 4, FAINT, True)
+        context.set_source_rgba(1, 1, 1, 0.1)
+        for level in (top, top + height):
+            context.rectangle(CHART_LEFT, level, CHART_WIDTH, 1)
+        context.fill()
+        context.set_source_rgb(*ELO)
+        for column, value in enumerate(values):
+            size = height * value / high
+            context.rectangle(
+                CHART_LEFT + column * width + 1, top + height - size, width - 2, size
+            )
+        context.fill()
+        for column, label in labels.items():
+            context.set_font_size(12)
+            size = context.text_extents(label).x_advance
+            x = CHART_LEFT + (column + 0.5) * width - size / 2
+            x = min(max(x, CHART_LEFT), CHART_LEFT + CHART_WIDTH - size)
+            self.text(context, label, x, top + height + 16, FAINT)
+
     def draw_bar(self, context, score):
         share = replay.white_share(score)
         context.set_source_rgb(0.25, 0.25, 0.25)
@@ -381,7 +551,7 @@ def main():
         "match",
         type=pathlib.Path,
         nargs="?",
-        help="folder with games.pgn; by default, the match that is being played",
+        help="folder with games.pgn; by default, the latest one in matches/",
     )
     os.nice(19)  # The games always come first.
     Window(parser.parse_args().match).show_all()

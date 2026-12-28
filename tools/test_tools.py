@@ -1,12 +1,14 @@
 """Tests of the match tools: python3 -m unittest discover tools"""
 
 import cmath
+import json
 import math
 import pathlib
 import random
 import tempfile
 import unittest
 
+import collection
 import matches
 import replay
 import root_orders
@@ -93,6 +95,38 @@ class Reading(unittest.TestCase):
             log += f"LOS: 50.00 %, DrawRatio: 30.00 %\nGames: {games}, Wins: 1, Losses: 1\n"
             log += "Started game 9 of 60 (New vs Old)\n"
         self.assertEqual(matches.elo_history(log), [(40, -3.5, 41.2), (60, 8.0, 30.0)])
+
+
+class Collecting(unittest.TestCase):
+    def batch(self, first, seconds, **changes):
+        batch = {
+            "first": first, "games": 500, "goal": 2000, "seconds": seconds,
+            "samples": 36000, "white": 200, "draws": 100, "black": 200,
+            "plies": 50000, "depth": 5.5, "pieces": [0] * 32 + [36000],
+            "scores": [0] * 10 + [36000] + [0] * 10,
+        }  # fmt: skip
+        return json.dumps(batch | changes)
+
+    def test_batches_are_added_up(self):
+        lines = [self.batch(0, 100), self.batch(500, 200, white=300, draws=0)]
+        found = collection.read("\n".join(lines))
+        self.assertEqual((found.games, found.samples), (1000, 72000))
+        self.assertEqual((found.white, found.draws, found.black), (500, 100, 400))
+        self.assertEqual((found.pieces[32], found.scores[10]), (72000, 72000))
+        self.assertEqual(found.speeds, [(500, 1_296_000), (1000, 648_000)])
+        self.assertEqual(found.plies, 100)
+        self.assertFalse(found.finished)
+
+    def test_time_left_follows_the_pace(self):
+        found = collection.read("\n".join([self.batch(0, 100), self.batch(500, 200)]))
+        self.assertAlmostEqual(found.seconds_left(), 300)
+        self.assertAlmostEqual(found.seconds_left(since_last_batch=60), 240)
+        self.assertAlmostEqual(found.seconds_left(since_last_batch=9999), 150)
+
+    def test_half_a_line_and_repeated_batches_do_not_count(self):
+        lines = [self.batch(0, 100), self.batch(0, 100), self.batch(500, 100)[:40]]
+        self.assertEqual(collection.read("\n".join(lines)).games, 500)
+        self.assertIsNone(collection.read(""))
 
 
 class Options(unittest.TestCase):
