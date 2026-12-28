@@ -8,8 +8,8 @@ Cada pasta guarda um experimento: a pergunta, a configuração e o resultado, se
 | [bancada-metade-do-tempo](bancada-metade-do-tempo/) | A bancada percebe uma desvantagem conhecida? | Sim: +117 Elo (83 a 153) em 238 partidas |
 | [killer-moves](killer-moves/) | Vale tentar primeiro o lance que acabou de funcionar? | Sim: +79 Elo (49 a 110) em 404 partidas |
 | [history](history/) | Vale lembrar quais lances costumam funcionar? | Sim: +116 Elo (79 a 155) em 280 partidas |
-| [killers-e-history](killers-e-history/) | Juntos são melhores que separados? | Superam a base: +77 Elo (48 a 106) em 360 partidas. A comparação direta está em andamento, abaixo |
-| [killers-e-history-decisao](killers-e-history-decisao/) | Vale somar killer moves ao history? | Em andamento |
+| [killers-e-history](killers-e-history/) | Juntos são melhores que separados? | Superam a base: +77 Elo (48 a 106) em 360 partidas. Contra o history sozinho, não houve o ganho procurado: linha abaixo |
+| [killers-e-history-decisao](killers-e-history-decisao/) | Vale somar killer moves ao history? | Não: +1 Elo (−6 a +8) em 5.119 partidas. A versão 1.1 recebe só o history |
 
 ## Como funciona
 
