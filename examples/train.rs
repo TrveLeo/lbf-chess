@@ -23,7 +23,7 @@ use std::path::Path;
 use std::sync::Mutex;
 use std::time::Instant;
 
-use lbf_chess::eval::{Evaluator, PieceSquares};
+use lbf_chess::eval::Evaluator;
 use lbf_chess::network::{
     HIDDEN, INPUTS, Judge, MAX_INPUT_WEIGHT, MAX_OUTPUT_WEIGHT, Network, WEIGHTS,
 };
@@ -365,9 +365,9 @@ fn position(sample: &Bytes) -> Position {
     fen.parse().expect("a valid position")
 }
 
-/// What the current evaluation says, in centipawns.
+/// What the current version of the engine says, in centipawns.
 fn current_evaluation(sample: &Bytes) -> i32 {
-    PieceSquares.evaluate(&position(sample))
+    engine_score(Network::current(), sample)
 }
 
 /// What the engine says with this network, in centipawns.
@@ -654,7 +654,9 @@ mod tests {
     fn current_evaluation_is_the_one_of_the_engine() {
         for fen in FENS {
             let position: Position = fen.parse().unwrap();
-            let expected = PieceSquares.evaluate(&position);
+            let mut judge = Judge::new(Network::current());
+            judge.start(&position);
+            let expected = judge.evaluate(&position);
             assert_eq!(
                 current_evaluation(&sample(fen, 0, Outcome::Draw, 0)),
                 expected
