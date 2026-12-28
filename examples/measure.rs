@@ -45,13 +45,13 @@ fn random_position(state: &mut u64) -> Option<Game> {
             moves[(random(state) % moves.len() as u64) as usize]
         } else {
             let limits = Limits::depth(3);
-            let off = Techniques::default();
+            let off = Techniques::NONE;
             think(&mut game, &limits, off, &mut table, &stop, |_| {}).best?
         };
         game.play(mv);
     }
     let limits = Limits::depth(4);
-    let off = Techniques::default();
+    let off = Techniques::NONE;
     let report = think(&mut game, &limits, off, &mut table, &stop, |_| {});
     let useful = game.status() == Status::Ongoing && report.score.abs() <= MAX_IMBALANCE;
     useful.then_some(game)

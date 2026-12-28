@@ -5,7 +5,8 @@ use lbf_chess::engine::{DEFAULT_HASH, Techniques};
 use lbf_chess::perft::divide;
 use lbf_chess::position::Position;
 
-const USAGE: &str = "usage: lbf-chess [bench [hash MB [technique...]] | perft <depth> [fen]]";
+const USAGE: &str =
+    "usage: lbf-chess [bench [hash MB [technique[=false]...]] | perft <depth> [fen]]";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -34,10 +35,12 @@ fn run_bench(args: &[String]) -> Result<(), String> {
         Some((size, names)) => (size.parse().map_err(|_| USAGE)?, names),
     };
     let mut techniques = Techniques::default();
-    for name in names {
+    for argument in names {
+        let (name, value) = argument.split_once('=').unwrap_or((argument, "true"));
         *techniques
             .switch(name)
-            .ok_or_else(|| format!("unknown technique: {name}"))? = true;
+            .ok_or_else(|| format!("unknown technique: {name}"))? =
+            value.parse().map_err(|_| USAGE)?;
     }
     let start = Instant::now();
     let nodes = lbf_chess::bench::bench(megabytes, techniques);

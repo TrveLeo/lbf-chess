@@ -31,8 +31,10 @@ pub fn run(input: impl BufRead) {
                 println!("id name {}", crate::ENGINE_ID);
                 println!("id author the LBF Chess authors");
                 println!("option name Hash type spin default {DEFAULT_HASH} min 1 max {MAX_HASH}");
+                let mut defaults = Techniques::default();
                 for name in Techniques::NAMES {
-                    println!("option name {name} type check default false");
+                    let on = defaults.switch(name).is_some_and(|on| *on);
+                    println!("option name {name} type check default {on}");
                 }
                 println!("uciok");
             }
@@ -284,13 +286,13 @@ mod tests {
 
     #[test]
     fn switches_techniques() {
-        let mut techniques = Techniques::default();
+        let mut techniques = Techniques::NONE;
         set_technique(&words("name Killers value true"), &mut techniques);
         set_technique(&words("name History value maybe"), &mut techniques);
         set_technique(&words("name Threads value true"), &mut techniques);
         assert!(techniques.killers && !techniques.history);
         set_technique(&words("name killers value false"), &mut techniques);
-        assert_eq!(techniques, Techniques::default());
+        assert_eq!(techniques, Techniques::NONE);
     }
 
     #[test]

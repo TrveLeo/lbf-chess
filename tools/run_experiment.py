@@ -60,9 +60,13 @@ def settings(engine, common):
 
 
 def bench(binary, engine):
-    """Node count that identifies the engine with its techniques switched on."""
+    """Node count that identifies the engine with its techniques."""
     options = engine.get("options", {})
-    techniques = [name for name, value in options.items() if value is True]
+    techniques = [
+        name if value else f"{name}=false"
+        for name, value in options.items()
+        if isinstance(value, bool)
+    ]
     # Older versions do not know techniques, so name them only when needed.
     arguments = [str(BENCH_HASH), *techniques] if techniques else []
     return int(matches.output(binary, "bench", *arguments).split()[1])

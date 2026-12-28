@@ -43,16 +43,23 @@ pub fn bench(megabytes: usize, techniques: Techniques) -> u64 {
 mod tests {
     use super::*;
 
-    /// Released version 1.0.0 visits this many. New techniques must not change
-    /// the engine while they are off.
+    /// Techniques must not change the engine while they are off, so these
+    /// totals only change when a version adopts a technique.
     #[test]
-    fn without_techniques_the_engine_is_the_released_one() {
-        assert_eq!(bench(engine::DEFAULT_HASH, Techniques::default()), 942_344);
+    fn each_version_can_be_reproduced() {
+        let version_1_0 = Techniques::NONE;
+        assert_eq!(bench(engine::DEFAULT_HASH, version_1_0), 942_344);
+        let version_1_1 = Techniques {
+            history: true,
+            ..Techniques::NONE
+        };
+        assert_eq!(bench(engine::DEFAULT_HASH, version_1_1), 864_294);
+        assert_eq!(version_1_1, Techniques::default());
     }
 
     #[test]
     fn techniques_give_repeatable_results() {
-        let mut totals = vec![bench(16, Techniques::default())];
+        let mut totals = vec![bench(16, Techniques::NONE)];
         for (killers, history) in [(true, false), (false, true), (true, true)] {
             let techniques = Techniques { killers, history };
             totals.push(bench(16, techniques));

@@ -11,9 +11,9 @@ use crate::table::Table;
 /// Memory for the transposition table, in megabytes, unless told otherwise.
 pub const DEFAULT_HASH: usize = 16;
 
-/// Experimental techniques, all off by default. With all of them off, the
-/// engine behaves exactly like the last released version.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+/// Techniques that can be switched on and off. The default has on only those
+/// that passed their experiment, so it is the current version of the engine.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Techniques {
     /// Try first the quiet moves that worked at the same distance from the root.
     pub killers: bool,
@@ -21,8 +21,23 @@ pub struct Techniques {
     pub history: bool,
 }
 
+impl Default for Techniques {
+    fn default() -> Techniques {
+        Techniques {
+            history: true,
+            ..Techniques::NONE
+        }
+    }
+}
+
 impl Techniques {
     pub const NAMES: [&str; 2] = ["Killers", "History"];
+
+    /// The baseline, version 1.0.0.
+    pub const NONE: Techniques = Techniques {
+        killers: false,
+        history: false,
+    };
 
     /// The switch with this name, ignoring case.
     pub fn switch(&mut self, name: &str) -> Option<&mut bool> {
@@ -97,7 +112,7 @@ mod tests {
 
     #[test]
     fn techniques_are_switched_by_name() {
-        let mut techniques = Techniques::default();
+        let mut techniques = Techniques::NONE;
         *techniques.switch("killers").unwrap() = true;
         assert!(techniques.killers && !techniques.history);
         *techniques.switch("History").unwrap() = true;
