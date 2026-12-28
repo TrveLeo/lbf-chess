@@ -59,9 +59,13 @@ mod tests {
 
     #[test]
     fn techniques_give_repeatable_results() {
-        let mut totals = vec![bench(16, Techniques::NONE)];
-        for (killers, history) in [(true, false), (false, true), (true, true)] {
-            let techniques = Techniques { killers, history };
+        let mut totals = Vec::new();
+        for bits in 0..8 {
+            let techniques = Techniques {
+                killers: bits & 1 != 0,
+                history: bits & 2 != 0,
+                lmr: bits & 4 != 0,
+            };
             totals.push(bench(16, techniques));
             assert_eq!(totals.last(), Some(&bench(16, techniques)));
         }
@@ -69,7 +73,7 @@ mod tests {
         totals.dedup();
         assert_eq!(
             totals.len(),
-            4,
+            8,
             "each combination should search differently"
         );
     }

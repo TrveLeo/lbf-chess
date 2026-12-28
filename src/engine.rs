@@ -4,7 +4,7 @@ use std::sync::atomic::AtomicBool;
 
 use crate::eval::PieceSquares;
 use crate::game::Game;
-use crate::ordering::{CapturesFirst, Learning, MoveOrdering};
+use crate::ordering::{CapturesFirst, Learning};
 use crate::search::{Limits, Report, search};
 use crate::table::Table;
 
@@ -19,6 +19,9 @@ pub struct Techniques {
     pub killers: bool,
     /// Sort the quiet moves by how often they worked during this search.
     pub history: bool,
+    /// Late move reductions: look less far ahead after the moves that the
+    /// ordering leaves for last.
+    pub lmr: bool,
 }
 
 impl Default for Techniques {
@@ -31,12 +34,13 @@ impl Default for Techniques {
 }
 
 impl Techniques {
-    pub const NAMES: [&str; 2] = ["Killers", "History"];
+    pub const NAMES: [&str; 3] = ["Killers", "History", "LMR"];
 
     /// The baseline, version 1.0.0.
     pub const NONE: Techniques = Techniques {
         killers: false,
         history: false,
+        lmr: false,
     };
 
     /// The switch with this name, ignoring case.
@@ -44,6 +48,7 @@ impl Techniques {
         match name.to_ascii_lowercase().as_str() {
             "killers" => Some(&mut self.killers),
             "history" => Some(&mut self.history),
+            "lmr" => Some(&mut self.lmr),
             _ => None,
         }
     }
@@ -58,52 +63,22 @@ pub fn think(
     on_step: impl FnMut(&Report),
 ) -> Report {
     // What an ordering learns lasts for one search only.
-    match (techniques.killers, techniques.history) {
-        (false, false) => run(game, limits, CapturesFirst, table, stop, on_step),
-        (true, false) => run(
-            game,
-            limits,
-            Learning::<true, false>::new(),
-            table,
-            stop,
-            on_step,
-        ),
-        (false, true) => run(
-            game,
-            limits,
-            Learning::<false, true>::new(),
-            table,
-            stop,
-            on_step,
-        ),
-        (true, true) => run(
-            game,
-            limits,
-            Learning::<true, true>::new(),
-            table,
-            stop,
-            on_step,
-        ),
+    macro_rules! run {
+        ($ordering:expr) => {{
+            let ordering = &mut $ordering;
+            if techniques.lmr {
+                search::<true>(game, limits, &PieceSquares, ordering, table, stop, on_step)
+            } else {
+                search::<false>(game, limits, &PieceSquares, ordering, table, stop, on_step)
+            }
+        }};
     }
-}
-
-fn run(
-    game: &mut Game,
-    limits: &Limits,
-    mut ordering: impl MoveOrdering,
-    table: &mut Table,
-    stop: &AtomicBool,
-    on_step: impl FnMut(&Report),
-) -> Report {
-    search(
-        game,
-        limits,
-        &PieceSquares,
-        &mut ordering,
-        table,
-        stop,
-        on_step,
-    )
+    match (techniques.killers, techniques.history) {
+        (false, false) => run!(CapturesFirst),
+        (true, false) => run!(Learning::<true, false>::new()),
+        (false, true) => run!(Learning::<false, true>::new()),
+        (true, true) => run!(Learning::<true, true>::new()),
+    }
 }
 
 #[cfg(test)]

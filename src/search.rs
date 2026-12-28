@@ -63,10 +63,25 @@ impl Limits {
     }
 }
 
+/// Late move reductions: how many half-moves less to look ahead after the move
+/// at `index` of the ordered list, when it is quiet. Good moves tend to come
+/// early in the list, so the later ones get a shorter look first. It grows
+/// slowly with both the depth and the place in the list.
+fn reduction(depth: u32, index: usize) -> u32 {
+    if depth < 3 || index < 3 {
+        return 0;
+    }
+    let place = (index + 1) as f64;
+    let less = 0.5 + f64::from(depth).ln() * place.ln() / 2.0;
+    (less as u32).clamp(1, depth - 2)
+}
+
 /// Searches one half-move ahead, then two, and so on until a limit is reached
 /// or `stop` becomes true. Calls `on_step` after each completed
 /// step, and after an interrupted one that changed the best move.
-pub fn search(
+///
+/// `LMR` turns on late move reductions.
+pub fn search<const LMR: bool>(
     game: &mut Game,
     limits: &Limits,
     evaluator: &impl Evaluator,
@@ -83,7 +98,7 @@ pub fn search(
         nodes: 0,
         line: Vec::new(),
     };
-    let mut search = Search {
+    let mut search = Search::<_, _, LMR> {
         game,
         evaluator,
         ordering,
@@ -129,7 +144,7 @@ pub fn search(
     report
 }
 
-struct Search<'a, E, O> {
+struct Search<'a, E, O, const LMR: bool> {
     game: &'a mut Game,
     evaluator: &'a E,
     ordering: &'a mut O,
@@ -141,7 +156,7 @@ struct Search<'a, E, O> {
     nodes: u64,
 }
 
-impl<E: Evaluator, O: MoveOrdering> Search<'_, E, O> {
+impl<E: Evaluator, O: MoveOrdering, const LMR: bool> Search<'_, E, O, LMR> {
     /// Counts a visited position and returns whether the search must end.
     fn count_node(&mut self) -> bool {
         self.nodes += 1;
@@ -252,6 +267,9 @@ impl<E: Evaluator, O: MoveOrdering> Search<'_, E, O> {
         }
         let hint = hint.or(known.and_then(|entry| entry.best));
         self.ordering.order(position, &mut moves, hint, ply);
+        // Every move that can really be played, and every way out of a check,
+        // gets a full look.
+        let may_reduce = LMR && ply > 0 && !position.in_check();
 
         let first_alpha = alpha;
         let mut best = -INFINITY;
@@ -259,8 +277,23 @@ impl<E: Evaluator, O: MoveOrdering> Search<'_, E, O> {
         let mut child_line = Vec::new();
         for (index, &mv) in moves.iter().enumerate() {
             child_line.clear();
+            let less = if may_reduce && !self.game.position().is_forcing(mv) {
+                reduction(depth, index)
+            } else {
+                0
+            };
             self.game.play(mv);
-            let score = -self.visit(depth - 1, ply + 1, -beta, -alpha, None, &mut child_line);
+            let mut score = INFINITY;
+            // The shorter look only asks whether the move beats the best one so
+            // far. If it seems to, the full look decides.
+            if less > 0 && !self.game.position().in_check() {
+                let depth = depth - 1 - less;
+                score = -self.visit(depth, ply + 1, -alpha - 1, -alpha, None, &mut child_line);
+                child_line.clear();
+            }
+            if score > alpha && !self.stopped {
+                score = -self.visit(depth - 1, ply + 1, -beta, -alpha, None, &mut child_line);
+            }
             self.game.take_back();
             if self.stopped {
                 break;
@@ -310,7 +343,7 @@ mod tests {
     fn run(game: &mut Game, depth: u32) -> Report {
         let stop = AtomicBool::new(false);
         let limits = Limits::depth(depth);
-        search(
+        search::<false>(
             game,
             &limits,
             &Material,
@@ -385,7 +418,7 @@ mod tests {
             let generated = run(&mut game(fen), 3);
             let stop = AtomicBool::new(false);
             let limits = Limits::depth(3);
-            let sorted = search(
+            let sorted = search::<false>(
                 &mut game(fen),
                 &limits,
                 &Material,
@@ -406,7 +439,7 @@ mod tests {
         let limits = Limits::depth(6);
         let with = |megabytes| {
             let mut table = Table::new(megabytes);
-            search(
+            search::<false>(
                 &mut game(fen),
                 &limits,
                 &Material,
@@ -418,6 +451,68 @@ mod tests {
         };
         assert!(with(1).nodes * 2 < with(0).nodes);
         assert_eq!(with(1), with(1));
+    }
+
+    fn run_with_lmr(game: &mut Game, depth: u32) -> Report {
+        search::<true>(
+            game,
+            &Limits::depth(depth),
+            &Material,
+            &mut CapturesFirst,
+            &mut Table::new(1),
+            &AtomicBool::new(false),
+            |_| {},
+        )
+    }
+
+    #[test]
+    fn reductions_spare_the_first_moves_and_leave_something_to_search() {
+        for depth in 1..=MAX_DEPTH {
+            for index in 0..256 {
+                let less = reduction(depth, index);
+                if depth < 3 || index < 3 {
+                    assert_eq!(less, 0, "depth {depth} index {index}");
+                } else {
+                    assert!(
+                        (1..=depth - 2).contains(&less),
+                        "depth {depth} index {index}"
+                    );
+                    // Later moves and deeper searches are never reduced less.
+                    assert!(less <= reduction(depth, index + 1));
+                    assert!(less <= reduction(depth + 1, index));
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn reductions_save_work_and_still_find_tactics() {
+        let fen = "4rrk1/pp3ppp/2p5/3p4/3P4/2P5/PP3PPP/R3R1K1 b - - 0 18";
+        let full = search::<false>(
+            &mut game(fen),
+            &Limits::depth(5),
+            &Material,
+            &mut CapturesFirst,
+            &mut Table::new(1),
+            &AtomicBool::new(false),
+            |_| {},
+        );
+        let reduced = run_with_lmr(&mut game(fen), 5);
+        assert!(reduced.nodes * 4 < full.nodes * 3);
+        assert_eq!(reduced, run_with_lmr(&mut game(fen), 5));
+
+        // Quiet first moves that force mate, and a queen sacrifice.
+        for (fen, moves) in [
+            ("k7/8/1K6/8/8/8/7Q/8 w - - 0 1", 1),
+            ("7k/8/8/8/8/8/R7/1R2K3 w - - 0 1", 2),
+            (
+                "r2qkb1r/pp2nppp/3p4/2pNN1B1/2BnP3/3P4/PPP2PPP/R2bK2R w KQkq - 1 1",
+                2,
+            ),
+        ] {
+            let report = run_with_lmr(&mut game(fen), 6);
+            assert_eq!(mate_in(report.score), Some(moves), "{fen}");
+        }
     }
 
     #[test]
@@ -472,7 +567,7 @@ mod tests {
         let mut game = Game::new(crate::position::Position::start());
         let stop = AtomicBool::new(true);
         let limits = Limits::depth(MAX_DEPTH);
-        let report = search(
+        let report = search::<false>(
             &mut game,
             &limits,
             &Material,
@@ -493,7 +588,7 @@ mod tests {
         let mut limits = Limits::depth(MAX_DEPTH);
         limits.nodes = Some(10_000);
         let mut depths = Vec::new();
-        let report = search(
+        let report = search::<false>(
             &mut game,
             &limits,
             &Material,
@@ -510,7 +605,7 @@ mod tests {
         limits.nodes = None;
         limits.time = Some(Budget::exactly(Duration::from_millis(60)));
         let start = Instant::now();
-        let report = search(
+        let report = search::<false>(
             &mut game,
             &limits,
             &Material,

@@ -2,7 +2,10 @@
 //! far ahead. A cheap check to do before playing games: it says nothing about
 //! strength by itself.
 //!
-//! Usage: cargo run --release --example measure -- <positions> <depth> <seed>
+//! Usage: cargo run --release --example measure -- <positions> <depth> <seed> [combination...]
+//!
+//! A combination is a list of techniques, such as History+LMR, or none. The
+//! first one is the base. By default: none Killers History Killers+History.
 //!
 //! The positions come from games that start with 8 random half-moves and go on
 //! for 0 to 59 more, chosen by a shallow search. They are split among 4 threads.
@@ -89,24 +92,39 @@ fn measure(games: &[Game], depth: u32, techniques: Techniques) -> (Vec<u64>, Dur
     })
 }
 
+fn combination(names: &str) -> Techniques {
+    let mut techniques = Techniques::NONE;
+    for name in names.split('+').filter(|&name| name != "none") {
+        *techniques.switch(name).expect("unknown technique") = true;
+    }
+    techniques
+}
+
 fn main() {
-    let args: Vec<u64> = std::env::args()
-        .skip(1)
-        .map(|arg| arg.parse().expect("arguments must be numbers"))
-        .collect();
-    let [count, depth, mut state] = args[..] else {
-        panic!("usage: measure <positions> <depth> <seed>");
-    };
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    assert!(
+        args.len() >= 3,
+        "usage: measure <positions> <depth> <seed> [combination...]"
+    );
+    let number = |index: usize| -> u64 { args[index].parse().expect("not a number") };
+    let (count, depth, mut state) = (number(0), number(1), number(2));
+    let mut names: Vec<&str> = args[3..].iter().map(String::as_str).collect();
+    if names.is_empty() {
+        names = vec!["none", "Killers", "History", "Killers+History"];
+    }
     let mut games = Vec::new();
     while (games.len() as u64) < count {
         games.extend(random_position(&mut state));
     }
 
     println!("{count} positions, depth {depth}");
-    println!("killers history       nodes  nodes/base  typical/base  seconds  nodes/s");
+    println!(
+        "{:24}       nodes  nodes/base  typical/base  seconds  nodes/s",
+        "techniques"
+    );
     let mut base: Vec<u64> = Vec::new();
-    for (killers, history) in [(false, false), (true, false), (false, true), (true, true)] {
-        let techniques = Techniques { killers, history };
+    for name in names {
+        let techniques = combination(name);
         let (nodes, time) = measure(&games, depth as u32, techniques);
         if base.is_empty() {
             base.clone_from(&nodes);
@@ -119,7 +137,7 @@ fn main() {
         let typical = (ratios.map(f64::ln).sum::<f64>() / nodes.len() as f64).exp();
         let total: u64 = nodes.iter().sum();
         println!(
-            "{killers:7} {history:7} {total:11} {:10.3}x {typical:12.3}x {:8.1} {:8.0}",
+            "{name:24} {total:11} {:10.3}x {typical:12.3}x {:8.1} {:8.0}",
             total as f64 / base.iter().sum::<u64>() as f64,
             time.as_secs_f64(),
             total as f64 / time.as_secs_f64(),

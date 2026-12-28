@@ -46,7 +46,7 @@ fn random_opening(state: &mut u64) -> Option<(Position, Vec<String>)> {
         return None;
     }
     let stop = AtomicBool::new(false);
-    let report = search(
+    let report = search::<false>(
         &mut game,
         &CHECK_LIMITS,
         &Material,
