@@ -99,15 +99,17 @@ A matemática do treino também foi conferida: os gradientes batem com a medida 
 
 Escrito antes de gerar os dados. A receita é a mesma da primeira, com estas diferenças:
 
-- **Quem joga:** a versão 1.3.0, que já usa a primeira rede, dos dois lados. A semente é 102.
+- **Quem joga:** a versão 1.3.2, que já usa a primeira rede, dos dois lados. A semente é 102.
 - **Treino:** começa do zero e usa só as partidas novas. Taxa de aprendizado e duração são escolhidas de novo, do mesmo jeito.
 - **Prevê melhor:** a comparação passa a ser com a primeira rede, a avaliação atual da engine, nas partidas separadas da nova coleta.
-- **Teste de força:** contra a versão 1.3.0.
+- **Teste de força:** contra a versão 1.3.2.
 
 ```
-git checkout v1.3.0
+git checkout v1.3.2
 cargo run --release --example selfplay -- matches/nnue-dados-2 140000 102
 ```
+
+**Mudança em 28 de dezembro de 2026, antes de qualquer treino.** O plano original usava a versão 1.3.0. A coleta começou e foi interrompida com 3.500 das 140.000 partidas, quando apareceram dois defeitos: a engine empatava partidas ganhas [por repetição](../repeticao/) e [contra um rei sozinho](../rei-sozinho/). Nos dados, essas partidas ensinariam que uma posição ganha é empate. A versão 1.3.2 corrige os dois. As 3.500 partidas foram descartadas, sem treinar com elas, e a coleta recomeça do zero.
 
 Esperamos um ganho bem menor que o da primeira. As partidas são melhores, mas a rede tem o mesmo tamanho e já aprendeu o mais fácil.
 
