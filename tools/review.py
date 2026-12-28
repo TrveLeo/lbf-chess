@@ -13,6 +13,11 @@ the results differ from theirs.
 When the file has the scores that the players themselves gave, as fastchess
 writes them, the page shows these too, next to the ones of the engine.
 
+Other engines may review the same game, with --also NAME=PATH, once for each.
+The page then shows the class of every move and the accuracy of both sides
+according to each one. An engine that gives only its best move, like ours, has
+no "great" moves, because these depend on the second best.
+
 With the same engine and the same --nodes, the review is always the same. Page
 text is in Portuguese.
 """
@@ -302,17 +307,18 @@ def accuracy(loss):
     return min(max(103.1668 * math.exp(-4.354 * loss) - 3.1669, 0), 100)
 
 
-def judge(move, previous, choices, after):
+def judge(move, previous, choices, after, forced=None):
     """The class of a move and how much of the chance of winning it gave away.
 
     `choices` are the best moves before it, `after` is the score once played.
+    `forced` says if it was the only legal move; otherwise a single choice does.
     """
     best = share(choices[0].score, move.white)
     is_best = bool(choices[0].line) and choices[0].line[0] == move.uci
     loss = 0.0 if is_best else max(0.0, best - share(after, move.white))
-    if len(choices) == 1:
+    if forced or forced is None and len(choices) == 1:
         return "forced", 0.0
-    second = share(choices[1].score, move.white)
+    second = share(choices[min(1, len(choices) - 1)].score, move.white)
     if loss <= CLASSES[0][0] and best >= 0.5 and second < WON and is_sacrifice(move):
         return "brilliant", loss
     if is_best:
@@ -369,9 +375,8 @@ def add_own_views(data, moves):
     return data
 
 
-def review(game, positions):
-    """Everything the page shows, except the names of the players."""
-    moves = read_moves(game)
+def opinions(game, moves, positions, forced=None):
+    """What one engine thinks of each move, and the accuracy it gives each side."""
     result = re.search(r'(?m)^\[Result "(.*)"\]', game)
     scores = [choices[0].score for choices in positions]
     texts = [score_text(choices[0]) for choices in positions]
@@ -387,16 +392,13 @@ def review(game, positions):
             label, loss = "book", 0.0
         else:
             previous = moves[index - 1] if index else None
-            label, loss = judge(move, previous, choices, scores[index + 1])
+            only = forced[index] if forced else None
+            label, loss = judge(move, previous, choices, scores[index + 1], only)
             if label != "forced":
                 totals[move.white].append(accuracy(loss))
         best = choices[0].line
         rows.append(
             {
-                "san": move.san,
-                "white": move.white,
-                "board": move.after,
-                "squares": [replay.square(move.uci[:2]), replay.square(move.uci[2:4])],
                 "label": label,
                 "loss": round(100 * loss, 1),
                 "share": round(100 * replay.white_share(scores[index + 1]), 1),
@@ -408,19 +410,46 @@ def review(game, positions):
                 "bestScore": texts[index],
             }
         )
-    fen = re.search(r'(?m)^\[FEN "(.*)"\]', game)
-    data = {
-        "start": replay.start(game)[0],
+    return {
         "startShare": round(100 * replay.white_share(scores[0]), 1),
         "startScore": texts[0],
-        "firstNumber": int(fen[1].split()[5]) if fen and len(fen[1].split()) > 5 else 1,
         "moves": rows,
         "accuracy": {
             side: round(sum(values) / len(values), 1) if values else None
             for side, values in (("white", totals[True]), ("black", totals[False]))
         },
     }
+
+
+def review(game, positions):
+    """Everything the page shows, except the names of the players."""
+    moves = read_moves(game)
+    data = opinions(game, moves, positions)
+    for row, move in zip(data["moves"], moves):
+        row["san"], row["white"], row["board"] = move.san, move.white, move.after
+        row["squares"] = [replay.square(move.uci[:2]), replay.square(move.uci[2:4])]
+    fen = re.search(r'(?m)^\[FEN "(.*)"\]', game)
+    data["start"] = replay.start(game)[0]
+    data["firstNumber"] = int(fen[1].split()[5]) if fen and len(fen[1].split()) > 5 else 1
+    data["also"] = []
     return add_own_views(data, moves)
+
+
+def add_analysts(data, game, analysts, args):
+    """Reviews the game again with other engines, except what is already there."""
+    done = {(view["name"], view["source"]): view for view in data.get("also", [])}
+    data["also"] = []
+    for name, path in analysts:
+        source = f"{pathlib.Path(path).name}, {args.nodes} nós"
+        view = done.get((name, source))
+        if view is None:
+            moves = read_moves(game)
+            positions, _ = analyse(game, path, args.nodes, args.workers, args.cpus)
+            # The main engine knows which moves were the only legal ones.
+            forced = [row["label"] == "forced" for row in data["moves"]]
+            view = opinions(game, moves, positions, forced)
+            view["name"], view["source"] = name, source
+        data["also"].append(view)
 
 
 def short(player):
@@ -466,6 +495,9 @@ def engine_options(parser, nodes):
     parser.add_argument("--nodes", type=int, default=nodes, help="per position")
     parser.add_argument("--workers", type=int, default=4, help="positions at a time")
     parser.add_argument("--cpus", help='where the engine runs, like "8,9,10,11"')
+    parser.add_argument(
+        "--also", action="append", default=[], metavar="NAME=PATH", help="another analyst"
+    )
 
 
 def find_engine(parser, args):
@@ -475,6 +507,17 @@ def find_engine(parser, args):
     return path
 
 
+def find_analysts(parser, args):
+    found = []
+    for text in args.also:
+        name, _, path = text.rpartition("=")
+        path = shutil.which(os.path.expanduser(path))
+        if not name or path is None:
+            parser.error(f"--also needs NAME=PATH, with an engine: {text}")
+        found.append((name, path))
+    return found
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("pgn", type=pathlib.Path)
@@ -482,7 +525,7 @@ def main():
     engine_options(parser, 300_000)
     parser.add_argument("--out", type=pathlib.Path, help="the page to write")
     args = parser.parse_args()
-    path = find_engine(parser, args)
+    path, analysts = find_engine(parser, args), find_analysts(parser, args)
     games = pgn.read_games(args.pgn)
     if not 1 <= args.game <= len(games):
         parser.error(f"--game must be from 1 to {len(games)}")
@@ -492,6 +535,7 @@ def main():
 
     positions, engine = analyse(game, path, args.nodes, args.workers, args.cpus)
     data = review(game, positions)
+    add_analysts(data, game, analysts, args)
     out = args.out
     if out is None:
         out = matches.ROOT / f"matches/reviews/{args.pgn.resolve().parent.name}"

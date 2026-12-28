@@ -168,6 +168,7 @@ def main():
     parser.add_argument("--out", type=pathlib.Path, help="the folder to write")
     args = parser.parse_args()
     path = review.find_engine(parser, args)
+    analysts = review.find_analysts(parser, args)
     source = args.match / "games.pgn" if args.match.is_dir() else args.match
     name = args.match.resolve().name if args.match.is_dir() else args.match.stem
     out = args.out or matches.ROOT / "matches/reviews" / name
@@ -190,6 +191,7 @@ def main():
         if data is None:
             positions, _ = review.analyse(game, path, args.nodes, args.workers, args.cpus)
             data = review.review(game, positions)
+        review.add_analysts(data, game, analysts, args)
         # Written again even if it was saved, so that it has the current look.
         page.write_text(review.page(tags, data, origin), "utf-8")
         data = review.saved(page, origin, game)

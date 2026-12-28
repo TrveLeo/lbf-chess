@@ -1,5 +1,6 @@
 """Tests of the match tools: python3 -m unittest discover tools"""
 
+import argparse
 import cmath
 import json
 import math
@@ -7,6 +8,7 @@ import pathlib
 import random
 import tempfile
 import unittest
+import unittest.mock
 
 import collection
 import matches
@@ -213,6 +215,28 @@ class Reviewing(unittest.TestCase):
         self.assertEqual((second["score"], second["share"]), ("−M5", 0))
         self.assertEqual((third, fourth), (None, None))
         self.assertEqual(data["distance"], {"white": 2.8, "black": 50})
+
+    def test_other_engines_judge_the_same_moves(self):
+        game = '[Event "?"]\n[Result "*"]\n\n1. e4 {book} e5 2. Nf3 Nc6 *\n'
+        two = [review.Choice(0.0, None, ["a2a3"]), review.Choice(0.0, None, ["h2h3"])]
+        # The third move is the only legal one, as the main engine shows.
+        data = review.review(game, [two, two, two[:1], two, two])
+        # The other engine gives one choice at a time, and thinks Black errs.
+        scores = (0, 0, 5, 5, 5)
+        answers = [[review.Choice(score, None, ["a7a6"])] for score in scores]
+        args = argparse.Namespace(nodes=9, workers=1, cpus=None)
+        with unittest.mock.patch.object(review, "analyse", return_value=(answers, "x")) as run:
+            review.add_analysts(data, game, [("New", "/bin/new")], args)
+            (view,) = data["also"]
+            labels = [move["label"] for move in view["moves"]]
+            self.assertEqual(labels, ["book", "blunder", "forced", "excellent"])
+            self.assertEqual(view["accuracy"]["white"], None)
+            # What is already there is kept, and only what was asked for.
+            review.add_analysts(data, game, [("New", "/bin/new")], args)
+            self.assertEqual(run.call_count, 1)
+            self.assertEqual(data["also"], [view])
+            review.add_analysts(data, game, [], args)
+            self.assertEqual(data["also"], [])
 
     def test_names_cannot_break_the_page(self):
         game = '[Event "?"]\n[Result "*"]\n\n1. e4 *\n'

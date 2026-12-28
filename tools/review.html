@@ -61,6 +61,11 @@ h2 { margin: 0 0 6px; font-size: 14px; font-weight: 600; }
 .legend { display: flex; flex-wrap: wrap; gap: 2px 16px; margin-top: 6px; font-size: 13px; color: var(--muted); }
 .legend i { display: inline-block; width: 14px; height: 3px; margin-right: 6px; vertical-align: middle; }
 .legend i.area { height: 11px; background: var(--white-side); border: 1px solid var(--muted); }
+.analysts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.analysts span { color: var(--muted); margin-right: 4px; }
+.analysts button[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.verdict table { margin: 2px 0 4px; }
+.verdict td { text-align: left; border: 0; }
 .tip {
   position: absolute; top: 4px; pointer-events: none; white-space: nowrap; font-size: 13px;
   background: var(--panel); border: 1px solid var(--rule); border-radius: 4px; padding: 2px 7px;
@@ -93,6 +98,7 @@ footer p { margin: 0 0 4px; max-width: 80ch; }
 <body>
 <main>
   <h1><span id="players"></span><small id="outcome"></small></h1>
+  <div class="analysts" id="analysts" hidden><span>Quem analisa:</span></div>
   <div class="stage">
     <div class="player"><b id="top"></b><span id="topAccuracy"></span></div>
     <div class="bar" id="bar"><i></i></div>
@@ -114,7 +120,8 @@ footer p { margin: 0 0 4px; max-width: 80ch; }
       <div class="chart" id="chart"></div>
       <div class="legend" id="legend"></div>
     </section>
-    <section><table id="counts"></table></section>
+    <section id="accuracies" hidden><h2>Precisão segundo cada analista</h2><table></table></section>
+    <section><h2 id="countsTitle">Classificação dos lances</h2><table id="counts"></table></section>
     <section><h2>Lances</h2><div class="moves" id="moves"></div></section>
   </div>
   <footer>
@@ -128,9 +135,9 @@ footer p { margin: 0 0 4px; max-width: 80ch; }
 const game = $data;
 const LABELS = {
   brilliant: ["!!", "Brilhante", "#0f8a80"],
-  great: ["!", "Ótimo", "#2f6fb5"],
+  great: ["!", "Excelente", "#2f6fb5"],
   best: ["★", "Melhor", "#3f7d22"],
-  excellent: ["✓✓", "Excelente", "#4d7d33"],
+  excellent: ["✓✓", "Ótimo", "#4d7d33"],
   good: ["✓", "Bom", "#5f7a55"],
   book: ["≡", "Abertura", "#7d6650"],
   forced: ["→", "Único lance possível", "#6b6b67"],
@@ -140,8 +147,14 @@ const LABELS = {
 };
 const ERRORS = ["inaccuracy", "mistake", "blunder"];
 const PIECES = { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" };
-const moves = game.moves, $$ = (id) => document.getElementById(id);
-let now = 0, turned = false;
+const $$ = (id) => document.getElementById(id);
+// The main review also has the moves themselves; the others only judge them.
+const views = [
+  { name: (game.source.match(/^Análise: (.*?),/) || ["", "Análise"])[1], moves: game.moves,
+    accuracy: game.accuracy, startShare: game.startShare, startScore: game.startScore },
+  ...(game.also || []),
+];
+let view = views[0], moves = game.moves, shares, now = 0, turned = false;
 
 function make(tag, attributes = {}, text) {
   const svg = ["svg", "rect", "text", "path", "line", "circle", "polygon"].includes(tag);
@@ -166,29 +179,29 @@ const titleOf = (index) =>
   numberOf(index) + (moves[index - 1].white ? ". " : "... ") + moves[index - 1].san;
 
 function drawBoard() {
-  const move = moves[now - 1], board = move ? move.board : game.start, view = $$("board");
+  const move = moves[now - 1], board = move ? move.board : game.start, picture = $$("board");
   const at = (square) => {
     const file = square % 8, rank = Math.floor(square / 8);
     return turned ? [700 - file * 100, rank * 100] : [file * 100, 700 - rank * 100];
   };
-  view.replaceChildren();
+  picture.replaceChildren();
   for (let square = 0; square < 64; square++) {
     const [x, y] = at(square), light = (square % 8 + Math.floor(square / 8)) % 2;
     const recent = move && move.squares.includes(square);
     const fill = recent ? "var(--recent)" : light ? "var(--light)" : "var(--dark)";
-    view.append(make("rect", { x, y, width: 100, height: 100, fill }));
+    picture.append(make("rect", { x, y, width: 100, height: 100, fill }));
     const ink = light && !recent ? "#5d7743" : recent ? "#5c5010" : "#f3f3ea";
     if (x === 0)
-      view.append(make("text", { x: 5, y: y + 22, "font-size": 19, fill: ink }, Math.floor(square / 8) + 1));
+      picture.append(make("text", { x: 5, y: y + 22, "font-size": 19, fill: ink }, Math.floor(square / 8) + 1));
     if (y === 700)
-      view.append(make("text", { x: x + 84, y: 794, "font-size": 19, fill: ink }, "abcdefgh"[square % 8]));
+      picture.append(make("text", { x: x + 84, y: 794, "font-size": 19, fill: ink }, "abcdefgh"[square % 8]));
   }
   for (let square = 0; square < 64; square++) {
     const piece = board[square];
     if (piece === ".") continue;
     const [x, y] = at(square), white = piece !== piece.toLowerCase();
     // The last character asks for a plain symbol instead of an emoji.
-    view.append(make("text", {
+    picture.append(make("text", {
       x: x + 50, y: y + 79, "font-size": 82, "text-anchor": "middle",
       "font-family": "'DejaVu Sans', 'Segoe UI Symbol', 'Noto Sans Symbols2', sans-serif",
       fill: white ? "#fff" : "#1f1f1f", stroke: white ? "#1f1f1f" : "#d9d9d9",
@@ -202,14 +215,14 @@ function drawBoard() {
     const neck = [to[0] - 34 * dx, to[1] - 34 * dy];
     const head = [to, [neck[0] - 20 * dy, neck[1] + 20 * dx], [neck[0] + 20 * dy, neck[1] - 20 * dx]];
     const look = { stroke: "#1d5fb0", "stroke-width": 13, opacity: 0.8 };
-    view.append(make("line", { x1: from[0], y1: from[1], x2: neck[0], y2: neck[1], ...look }));
-    view.append(make("polygon", { points: head.join(" "), fill: "#1d5fb0", opacity: 0.8 }));
+    picture.append(make("line", { x1: from[0], y1: from[1], x2: neck[0], y2: neck[1], ...look }));
+    picture.append(make("polygon", { points: head.join(" "), fill: "#1d5fb0", opacity: 0.8 }));
   }
   if (move) {
     const [x, y] = at(move.squares[1]), [sign, , color] = LABELS[move.label];
     const cx = Math.min(x + 88, 776), cy = Math.max(y + 12, 24);
-    view.append(make("circle", { cx, cy, r: 22, fill: color, stroke: "#fff", "stroke-width": 3 }));
-    view.append(make("text", {
+    picture.append(make("circle", { cx, cy, r: 22, fill: color, stroke: "#fff", "stroke-width": 3 }));
+    picture.append(make("text", {
       x: cx, y: cy + 8, "font-size": 23, "font-weight": 700, "text-anchor": "middle", fill: "#fff",
     }, sign));
   }
@@ -219,14 +232,29 @@ function drawVerdict() {
   const box = $$("verdict"), move = moves[now - 1];
   box.replaceChildren();
   if (!move) {
-    box.append(make("p", {}, "Posição inicial, avaliação " + game.startScore + "."));
+    box.append(make("p", {}, "Posição inicial, avaliação " + view.startScore + "."));
     return;
   }
   const first = make("p");
   first.append(mark(move.label), make("b", {}, titleOf(now)));
   first.append(" · " + LABELS[move.label][1]);
   box.append(first);
-  const scores = make("p", {}, analyst + ": ");
+  if (views.length > 1) {
+    const table = make("table");
+    for (const other of views) {
+      const row = other.moves[now - 1], opinion = make("td");
+      opinion.append(mark(row.label), LABELS[row.label][1]);
+      const better = row.best ? "melhor: " + row.line[0] : "";
+      table.append(make("tr"));
+      table.lastChild.append(make("td", {}, other.name), opinion, make("td", {}, row.score), make("td", {}, better));
+    }
+    box.replaceChildren(make("p"), table);
+    box.firstChild.append(make("b", {}, titleOf(now)));
+    if (move.label !== "book" && move.line.length)
+      box.append(make("p", {}, "Linha de " + view.name + ": " + move.line.join(" ")));
+    return;
+  }
+  const scores = make("p", {}, view.name + ": ");
   scores.append(make("b", {}, move.score));
   if (move.own)
     scores.append(" · " + (move.white ? game.white : game.black) + ": ", make("b", {}, move.own.score),
@@ -241,34 +269,34 @@ function drawVerdict() {
   }
 }
 
-const shares = [game.startShare, ...moves.map((move) => move.share)];
-const across = (index) => (shares.length > 1 ? (600 * index) / (shares.length - 1) : 0);
-const analyst = (game.source.match(/^Análise: (.*?),/) || ["", "Análise"])[1];
+const across = (index) => (moves.length ? (600 * index) / moves.length : 0);
 let cursor;
 
 function drawChart() {
-  const view = make("svg", { viewBox: "0 0 600 130", preserveAspectRatio: "none" });
+  const picture = make("svg", { viewBox: "0 0 600 130", preserveAspectRatio: "none" });
+  $$("chart").replaceChildren();
+  $$("legend").replaceChildren();
   const points = shares.map((share, index) => across(index) + "," + (130 - 1.3 * share));
-  view.append(make("rect", { width: 600, height: 130, fill: "var(--black-side)" }));
-  view.append(make("path", { d: "M0,130 L" + points.join(" L") + " L600,130 Z", fill: "var(--white-side)" }));
+  picture.append(make("rect", { width: 600, height: 130, fill: "var(--black-side)" }));
+  picture.append(make("path", { d: "M0,130 L" + points.join(" L") + " L600,130 Z", fill: "var(--white-side)" }));
   const thin = { "vector-effect": "non-scaling-stroke", "stroke-width": 1 };
-  view.append(make("line", { x1: 0, x2: 600, y1: 65, y2: 65, stroke: "#8b8b86", "stroke-dasharray": "4 3", ...thin }));
-  for (const white of [true, false]) {
+  picture.append(make("line", { x1: 0, x2: 600, y1: 65, y2: 65, stroke: "#8b8b86", "stroke-dasharray": "4 3", ...thin }));
+  for (const white of views.length > 1 ? [] : [true, false]) {
     const own = moves.flatMap((move, index) =>
       move.white === white && move.own ? [across(index + 1) + "," + (130 - 1.3 * move.own.share)] : []);
     if (own.length < 2) continue;
     const stroke = white ? "var(--white-player)" : "var(--black-player)";
-    view.append(make("path", { d: "M" + own.join(" L"), fill: "none", stroke, ...thin, "stroke-width": 2 }));
+    picture.append(make("path", { d: "M" + own.join(" L"), fill: "none", stroke, ...thin, "stroke-width": 2 }));
     if (!$$("legend").children.length)
-      $$("legend").append(make("span", {}, analyst), make("span"), make("span"));
+      $$("legend").append(make("span", {}, view.name), make("span"), make("span"));
     $$("legend").children[white ? 1 : 2].append(
       make("i", { style: "background:" + stroke }), white ? game.white : game.black);
     if (!$$("legend").querySelector(".area")) $$("legend").firstChild.prepend(make("i", { class: "area" }));
   }
   cursor = make("line", { y1: 0, y2: 130, stroke: "#8b8b86", ...thin, "stroke-width": 2 });
-  view.append(cursor);
+  picture.append(cursor);
   const box = $$("chart"), tip = make("div", { class: "tip", hidden: "" });
-  box.append(view, tip);
+  box.append(picture, tip);
   // Dots are not part of the drawing, which is stretched.
   moves.forEach((move, index) => {
     if (!["brilliant", "great", "mistake", "blunder"].includes(move.label)) return;
@@ -279,27 +307,46 @@ function drawChart() {
     }));
   });
   const under = (event) => {
-    const area = view.getBoundingClientRect();
+    const area = picture.getBoundingClientRect();
     const place = ((event.clientX - area.left) / area.width) * (shares.length - 1);
     return Math.min(Math.max(Math.round(place), 0), shares.length - 1);
   };
-  view.addEventListener("click", (event) => go(under(event)));
-  view.addEventListener("mousemove", (event) => {
+  picture.addEventListener("click", (event) => go(under(event)));
+  picture.addEventListener("mousemove", (event) => {
     const index = under(event), move = moves[index - 1];
     tip.hidden = false;
     tip.textContent = move
       ? titleOf(index) + " · " + LABELS[move.label][1] + " · " + move.score +
         (move.own ? " · " + (move.white ? game.white : game.black) + " " + move.own.score : "")
-      : "Início · " + game.startScore;
+      : "Início · " + view.startScore;
     const right = across(index) > 300;
     tip.style.left = right ? "auto" : across(index) / 6 + 2 + "%";
     tip.style.right = right ? 102 - across(index) / 6 + "%" : "auto";
   });
-  view.addEventListener("mouseleave", () => (tip.hidden = true));
+  picture.addEventListener("mouseleave", () => (tip.hidden = true));
+}
+
+function drawAccuracies() {
+  if (views.length < 2) return;
+  $$("accuracies").hidden = false;
+  const percent = (value) => (value === null ? "–" : decimal(value) + "%");
+  const head = make("tr"), rows = views.map((other) => {
+    const row = make("tr", other === view ? { class: "total" } : {});
+    row.append(make("th", { scope: "row" }, other.name),
+      make("td", {}, percent(other.accuracy.white)), make("td", {}, percent(other.accuracy.black)));
+    return row;
+  });
+  head.append(...["Analista", game.white, game.black].map((text) => make("th", { scope: "col" }, text)));
+  const parts = [make("thead"), make("tbody")];
+  parts[0].append(head);
+  parts[1].append(...rows);
+  $$("accuracies").querySelector("table").replaceChildren(...parts);
 }
 
 function drawCounts() {
   const table = $$("counts"), head = make("thead"), body = make("tbody"), row = make("tr");
+  table.replaceChildren();
+  if (views.length > 1) $$("countsTitle").textContent = "Classificação dos lances, por " + view.name;
   row.append(make("th", { scope: "col" }, "Resumo"), make("th", { scope: "col" }, game.white));
   row.append(make("th", { scope: "col" }, game.black));
   head.append(row);
@@ -310,9 +357,9 @@ function drawCounts() {
     body.append(row);
   };
   const percent = (value) => (value === null ? "–" : decimal(value) + "%");
-  line(["Precisão"], [percent(game.accuracy.white), percent(game.accuracy.black)], true);
+  line(["Precisão"], [percent(view.accuracy.white), percent(view.accuracy.black)], true);
   const { white, black } = game.distance;
-  if (white !== null || black !== null)
+  if (views.length === 1 && (white !== null || black !== null))
     line(["Distância da avaliação"], [white, black].map((value) => (value === null ? "–" : decimal(value))));
   for (const label of Object.keys(LABELS)) {
     const count = (white) => moves.filter((move) => move.label === label && move.white === white).length;
@@ -322,9 +369,11 @@ function drawCounts() {
   table.append(head, body);
 }
 
-const buttons = [];
+let buttons = [];
 function drawMoves() {
   const list = $$("moves");
+  list.replaceChildren();
+  buttons = [];
   moves.forEach((move, index) => {
     if (move.white || index === 0) list.append(make("span", { class: "number" }, numberOf(index + 1) + "."));
     if (index === 0 && !move.white) list.append(make("span", {}, "…"));
@@ -338,7 +387,7 @@ function drawMoves() {
 
 function drawPlayers() {
   const side = (color) => [
-    game[color], game.accuracy[color] === null ? "" : "Precisão " + decimal(game.accuracy[color]) + "%",
+    game[color], view.accuracy[color] === null ? "" : "Precisão " + decimal(view.accuracy[color]) + "%",
   ];
   const [top, bottom] = turned ? ["white", "black"] : ["black", "white"];
   [$$("top").textContent, $$("topAccuracy").textContent] = side(top);
@@ -384,17 +433,39 @@ document.addEventListener("keydown", (event) => {
   actions[action]();
 });
 
+/** Shows the game as judged by one of the analysts. */
+function choose(index) {
+  view = views[index];
+  moves = game.moves.map((move, place) => ({ ...move, ...view.moves[place] }));
+  shares = [view.startShare, ...moves.map((move) => move.share)];
+  document.querySelectorAll("#analysts button").forEach((button, place) =>
+    button.setAttribute("aria-pressed", place === index));
+  drawPlayers();
+  drawChart();
+  drawAccuracies();
+  drawCounts();
+  drawMoves();
+  go(now);
+}
+
 const endings = { "1-0": "Vitória das brancas", "0-1": "Vitória das pretas", "1/2-1/2": "Empate" };
 $$("players").textContent = game.white + " × " + game.black;
 $$("outcome").textContent = (endings[game.result] || "Sem resultado") + ", " +
   (moves.length ? numberOf(moves.length) - game.firstNumber + 1 : 0) + " lances";
 $$("source").textContent = game.source;
-$$("distance").hidden = game.distance.white === null && game.distance.black === null;
-drawPlayers();
-drawChart();
-drawCounts();
-drawMoves();
-go(Number(location.hash.slice(1)) || 0);
+$$("distance").hidden = views.length > 1 || (game.distance.white === null && game.distance.black === null);
+if (views.length > 1) {
+  $$("analysts").hidden = false;
+  views.forEach((other, index) => {
+    const button = make("button", { type: "button" }, other.name);
+    button.addEventListener("click", () => choose(index));
+    $$("analysts").append(button);
+  });
+}
+// The address may tell the move and the analyst, like #30 or #30,1.
+const [place, analyst] = location.hash.slice(1).split(",").map(Number);
+now = place || 0;
+choose(views[analyst] ? analyst : 0);
 </script>
 </body>
 </html>
