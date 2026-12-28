@@ -10,6 +10,9 @@ matters in an equal position and hardly at all in a won one. The names of the
 classes are the usual ones of game review sites, but the rules are our own, so
 the results differ from theirs.
 
+When the file has the scores that the players themselves gave, as fastchess
+writes them, the page shows these too, next to the ones of the engine.
+
 With the same engine and the same --nodes, the review is always the same. Page
 text is in Portuguese.
 """
@@ -337,6 +340,35 @@ def score_text(choice):
     return f"{choice.score:+.1f}".replace(".", ",").replace("-", "−")
 
 
+def own_view(move):
+    """What the player thought of the position after its move, if the file says."""
+    score, _ = replay.judgement(move.comment)
+    if score is None:
+        return None
+    mate = re.match(r"[+-]?M(\d+)", move.comment)
+    score = score if move.white else -score
+    return {
+        "score": score_text(Choice(score, int(mate[1]) if mate else None, [])),
+        "share": round(100 * replay.white_share(score), 1),
+        "depth": int(re.search(r"/(\d+) ", move.comment)[1]),
+    }
+
+
+def add_own_views(data, moves):
+    """Puts them in a review, with how far they were from the engine's."""
+    distances = {"white": [], "black": []}
+    for row, move in zip(data["moves"], moves):
+        row["own"] = own_view(move)
+        if row["own"]:
+            distance = abs(row["own"]["share"] - row["share"])
+            distances["white" if move.white else "black"].append(distance)
+    data["distance"] = {
+        side: round(sum(values) / len(values), 1) if values else None
+        for side, values in distances.items()
+    }
+    return data
+
+
 def review(game, positions):
     """Everything the page shows, except the names of the players."""
     moves = read_moves(game)
@@ -377,7 +409,7 @@ def review(game, positions):
             }
         )
     fen = re.search(r'(?m)^\[FEN "(.*)"\]', game)
-    return {
+    data = {
         "start": replay.start(game)[0],
         "startShare": round(100 * replay.white_share(scores[0]), 1),
         "startScore": texts[0],
@@ -388,6 +420,7 @@ def review(game, positions):
             for side, values in (("white", totals[True]), ("black", totals[False]))
         },
     }
+    return add_own_views(data, moves)
 
 
 def short(player):
@@ -417,9 +450,10 @@ def saved(path, source, game):
         return None
     found = re.search(r"(?m)^const game = (.*);$", path.read_text(encoding="utf-8"))
     data = json.loads(found[1]) if found else {}
-    played = [move.san for move in read_moves(game)]
+    moves = read_moves(game)
+    played = [move.san for move in moves]
     same = data.get("source") == source and [m["san"] for m in data["moves"]] == played
-    return data if same else None
+    return add_own_views(data, moves) if same else None
 
 
 def describe(engine, nodes):

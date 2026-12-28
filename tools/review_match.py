@@ -189,8 +189,10 @@ def main():
         data = review.saved(page, origin, game)
         if data is None:
             positions, _ = review.analyse(game, path, args.nodes, args.workers, args.cpus)
-            page.write_text(review.page(tags, review.review(game, positions), origin), "utf-8")
-            data = review.saved(page, origin, game)
+            data = review.review(game, positions)
+        # Written again even if it was saved, so that it has the current look.
+        page.write_text(review.page(tags, data, origin), "utf-8")
+        data = review.saved(page, origin, game)
         reviewed.append(dict(data, number=number, page=page.name))
         print(f"{done}/{len(games)} {page}", flush=True)
 

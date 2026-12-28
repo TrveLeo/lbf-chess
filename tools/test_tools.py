@@ -202,6 +202,18 @@ class Reviewing(unittest.TestCase):
         self.assertEqual(data["moves"][1]["score"], "0,0")
         self.assertEqual(data["accuracy"], {"white": None, "black": 100})
 
+    def test_shows_what_the_players_thought(self):
+        game = '[Event "?"]\n[Result "*"]\n\n1. e4 {+0.30/9 0.1s} e5 {+M5/12 0.2s}\n'
+        game += "2. Nf3 {[%clk 0:01:00]} Nc6 {book} *\n"
+        choice = review.Choice(0.0, None, ["a2a3"])
+        data = review.review(game, [[choice, choice]] * 5)
+        first, second, third, fourth = (move["own"] for move in data["moves"])
+        self.assertEqual((first["score"], first["depth"]), ("+0,3", 9))
+        # Black sees its own mate, which is bad for White.
+        self.assertEqual((second["score"], second["share"]), ("−M5", 0))
+        self.assertEqual((third, fourth), (None, None))
+        self.assertEqual(data["distance"], {"white": 2.8, "black": 50})
+
     def test_names_cannot_break_the_page(self):
         game = '[Event "?"]\n[Result "*"]\n\n1. e4 *\n'
         choice = review.Choice(0.3, None, ["e2e4"])

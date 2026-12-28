@@ -15,6 +15,7 @@
   --hover: light-dark(#f0f0ec, #30302e);
   --light: #ececdf; --dark: #769455; --recent: #f5db59;
   --white-side: #f7f7f5; --black-side: #454543;
+  --white-player: #257de0; --black-player: #e8641f;
 }
 * { box-sizing: border-box; }
 body {
@@ -44,6 +45,7 @@ h1 small { display: block; font-size: 14px; font-weight: 400; color: var(--muted
 }
 .verdict p { margin: 0; }
 .verdict p + p { margin-top: 4px; color: var(--muted); }
+.verdict b { color: var(--ink); font-weight: 600; }
 .controls { grid-column: 2; display: flex; gap: 6px; margin-top: 4px; }
 button {
   font: inherit; color: inherit; background: var(--panel); cursor: pointer;
@@ -56,6 +58,9 @@ button:focus-visible { outline: 2px solid #3987e5; outline-offset: 1px; }
 h2 { margin: 0 0 6px; font-size: 14px; font-weight: 600; }
 .chart { position: relative; }
 .chart svg { width: 100%; height: 130px; display: block; cursor: pointer; border-radius: 4px; }
+.legend { display: flex; flex-wrap: wrap; gap: 2px 16px; margin-top: 6px; font-size: 13px; color: var(--muted); }
+.legend i { display: inline-block; width: 14px; height: 3px; margin-right: 6px; vertical-align: middle; }
+.legend i.area { height: 11px; background: var(--white-side); border: 1px solid var(--muted); }
 .tip {
   position: absolute; top: 4px; pointer-events: none; white-space: nowrap; font-size: 13px;
   background: var(--panel); border: 1px solid var(--rule); border-radius: 4px; padding: 2px 7px;
@@ -107,6 +112,7 @@ footer p { margin: 0 0 4px; max-width: 80ch; }
     <section>
       <h2>Chance de vitória das brancas</h2>
       <div class="chart" id="chart"></div>
+      <div class="legend" id="legend"></div>
     </section>
     <section><table id="counts"></table></section>
     <section><h2>Lances</h2><div class="moves" id="moves"></div></section>
@@ -114,6 +120,7 @@ footer p { margin: 0 0 4px; max-width: 80ch; }
   <footer>
     <p id="source"></p>
     <p>Cada lance é julgado pela chance de vitória que perdeu em relação ao melhor. As regras são do projeto LBF Chess, e os números não são comparáveis aos de outros sites.</p>
+    <p id="distance">Distância da avaliação é quanto a nota da própria engine ficou longe da nota da análise, em média, em pontos de chance de vitória, de 100. As linhas do gráfico só mudam nos lances de cada uma.</p>
     <p>Teclas: ← e → andam lance a lance, E vai ao próximo erro, G gira o tabuleiro.</p>
   </footer>
 </main>
@@ -217,8 +224,14 @@ function drawVerdict() {
   }
   const first = make("p");
   first.append(mark(move.label), make("b", {}, titleOf(now)));
-  first.append(" · " + LABELS[move.label][1] + " · avaliação " + move.score);
+  first.append(" · " + LABELS[move.label][1]);
   box.append(first);
+  const scores = make("p", {}, analyst + ": ");
+  scores.append(make("b", {}, move.score));
+  if (move.own)
+    scores.append(" · " + (move.white ? game.white : game.black) + ": ", make("b", {}, move.own.score),
+      " (profundidade " + move.own.depth + ")");
+  box.append(scores);
   if (move.label === "book") return;
   if (move.loss >= 0.1)
     box.append(make("p", {}, "Perdeu " + decimal(move.loss) + " pontos de chance de vitória, de 100."));
@@ -230,6 +243,7 @@ function drawVerdict() {
 
 const shares = [game.startShare, ...moves.map((move) => move.share)];
 const across = (index) => (shares.length > 1 ? (600 * index) / (shares.length - 1) : 0);
+const analyst = (game.source.match(/^Análise: (.*?),/) || ["", "Análise"])[1];
 let cursor;
 
 function drawChart() {
@@ -239,7 +253,19 @@ function drawChart() {
   view.append(make("path", { d: "M0,130 L" + points.join(" L") + " L600,130 Z", fill: "var(--white-side)" }));
   const thin = { "vector-effect": "non-scaling-stroke", "stroke-width": 1 };
   view.append(make("line", { x1: 0, x2: 600, y1: 65, y2: 65, stroke: "#8b8b86", "stroke-dasharray": "4 3", ...thin }));
-  cursor = make("line", { y1: 0, y2: 130, stroke: "#3987e5", ...thin, "stroke-width": 2 });
+  for (const white of [true, false]) {
+    const own = moves.flatMap((move, index) =>
+      move.white === white && move.own ? [across(index + 1) + "," + (130 - 1.3 * move.own.share)] : []);
+    if (own.length < 2) continue;
+    const stroke = white ? "var(--white-player)" : "var(--black-player)";
+    view.append(make("path", { d: "M" + own.join(" L"), fill: "none", stroke, ...thin, "stroke-width": 2 }));
+    if (!$$("legend").children.length)
+      $$("legend").append(make("span", {}, analyst), make("span"), make("span"));
+    $$("legend").children[white ? 1 : 2].append(
+      make("i", { style: "background:" + stroke }), white ? game.white : game.black);
+    if (!$$("legend").querySelector(".area")) $$("legend").firstChild.prepend(make("i", { class: "area" }));
+  }
+  cursor = make("line", { y1: 0, y2: 130, stroke: "#8b8b86", ...thin, "stroke-width": 2 });
   view.append(cursor);
   const box = $$("chart"), tip = make("div", { class: "tip", hidden: "" });
   box.append(view, tip);
@@ -262,7 +288,8 @@ function drawChart() {
     const index = under(event), move = moves[index - 1];
     tip.hidden = false;
     tip.textContent = move
-      ? titleOf(index) + " · " + LABELS[move.label][1] + " · " + move.score
+      ? titleOf(index) + " · " + LABELS[move.label][1] + " · " + move.score +
+        (move.own ? " · " + (move.white ? game.white : game.black) + " " + move.own.score : "")
       : "Início · " + game.startScore;
     const right = across(index) > 300;
     tip.style.left = right ? "auto" : across(index) / 6 + 2 + "%";
@@ -284,6 +311,9 @@ function drawCounts() {
   };
   const percent = (value) => (value === null ? "–" : decimal(value) + "%");
   line(["Precisão"], [percent(game.accuracy.white), percent(game.accuracy.black)], true);
+  const { white, black } = game.distance;
+  if (white !== null || black !== null)
+    line(["Distância da avaliação"], [white, black].map((value) => (value === null ? "–" : decimal(value))));
   for (const label of Object.keys(LABELS)) {
     const count = (white) => moves.filter((move) => move.label === label && move.white === white).length;
     if (count(true) + count(false))
@@ -359,6 +389,7 @@ $$("players").textContent = game.white + " × " + game.black;
 $$("outcome").textContent = (endings[game.result] || "Sem resultado") + ", " +
   (moves.length ? numberOf(moves.length) - game.firstNumber + 1 : 0) + " lances";
 $$("source").textContent = game.source;
+$$("distance").hidden = game.distance.white === null && game.distance.black === null;
 drawPlayers();
 drawChart();
 drawCounts();
