@@ -100,16 +100,25 @@ A matemática do treino também foi conferida: os gradientes batem com a medida 
 Escrito antes de gerar os dados. A receita é a mesma da primeira, com estas diferenças:
 
 - **Quem joga:** a versão 1.3.2, que já usa a primeira rede, dos dois lados. A semente é 102.
-- **Treino:** começa do zero e usa só as partidas novas. Taxa de aprendizado e duração são escolhidas de novo, do mesmo jeito.
+- **Quantidade e esforço:** 700.000 partidas, com 5.000 posições visitadas por lance. Pelo ritmo medido, uns 57 milhões de posições úteis em cerca de 12 horas, a uns 4 meios-lances de distância.
+- **Treino:** começa do zero. São treinadas duas redes: uma só com as partidas novas e outra com as novas e as da primeira geração. Taxa de aprendizado e duração são escolhidas de novo, do mesmo jeito.
+- **Qual das duas segue:** a que fizer mais pontos em 1.000 partidas rápidas entre elas (1 segundo por lado mais 0,01 por lance). Em caso de empate, a que usa só as partidas novas. Só a escolhida joga o teste de força.
 - **Prevê melhor:** a comparação passa a ser com a primeira rede, a avaliação atual da engine, nas partidas separadas da nova coleta.
 - **Teste de força:** contra a versão 1.3.2.
 
 ```
-git checkout v1.3.2
-cargo run --release --example selfplay -- matches/nnue-dados-2 140000 102
+git checkout e594856
+cargo run --release --example selfplay -- matches/nnue-dados-2 700000 102
 ```
 
 **Mudança em 28 de dezembro de 2026, antes de qualquer treino.** O plano original usava a versão 1.3.0. A coleta começou e foi interrompida com 3.500 das 140.000 partidas, quando apareceram dois defeitos: a engine empatava partidas ganhas [por repetição](../repeticao/) e [contra um rei sozinho](../rei-sozinho/). Nos dados, essas partidas ensinariam que uma posição ganha é empate. A versão 1.3.2 corrige os dois. As 3.500 partidas foram descartadas, sem treinar com elas, e a coleta recomeça do zero.
+
+**Segunda mudança, no mesmo dia, antes de jogar qualquer partida da nova coleta.** O plano era repetir as 140.000 partidas com 20.000 posições por lance e treinar só com elas. Mudou por dois resultados de outros projetos:
+
+- **Mais partidas, pensando menos.** Com o mesmo custo de máquina, [um teste](https://github.com/LupeHiguera/ChessSI/blob/main/docs/research/label-depth-2026-11-25/README.md) obteve uma rede 70 a 85 Elo mais forte com 5.000 posições por lance do que com 20.000. A rede era seis vezes maior que a nossa, e os dados, de 100 a 400 milhões de posições. Não sabemos se vale no nosso tamanho.
+- **Dados antigos junto com os novos.** Em [outra engine](https://github.com/cosmobobak/viridithas/blob/master/notes/networkhistory.txt), treinar só com partidas novas piorou a rede, e somá-las às antigas melhorou. Aqui há um motivo contra: as partidas da primeira geração vêm da versão 1.2.0, que ainda tinha o defeito das repetições. Por isso as duas opções são treinadas e comparadas.
+
+Como a quantidade, o esforço e o professor mudam juntos, um ganho não dirá qual dos três foi a causa.
 
 Esperamos um ganho bem menor que o da primeira. As partidas são melhores, mas a rede tem o mesmo tamanho e já aprendeu o mais fácil.
 
