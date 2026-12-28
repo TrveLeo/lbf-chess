@@ -11,6 +11,7 @@ import unittest
 import collection
 import matches
 import replay
+import review
 import root_orders
 import stats
 
@@ -103,6 +104,110 @@ class Reading(unittest.TestCase):
         self.assertEqual(matches.sprt_history(log), [])
         log += "LLR: -0.25 (-8.5%) (-2.94, 2.94) [-10.00, 0.00]\n"
         self.assertEqual(matches.sprt_history(log), [(40, -0.25, -2.94, 2.94, -10, 0)])
+
+
+class Reviewing(unittest.TestCase):
+    def moves(self, text, fen=None):
+        tag = f'[FEN "{fen}"]\n' if fen else ""
+        return review.read_moves(f'[Event "?"]\n{tag}[Result "*"]\n\n{text} *\n')
+
+    def test_reads_moves_from_any_program(self):
+        text = "1. e4! {good (or not) 1. d4} e5 $1 2. Nf3 (2. f4 exf4 (2... d5) 3. Nf3) 2... Nc6\n"
+        text += "3. Bc4 ; to the end of the line\n Bc5 4. O-O Nf6"
+        moves = self.moves(text)
+        self.assertEqual(
+            [move.uci for move in moves],
+            ["e2e4", "e7e5", "g1f3", "b8c6", "f1c4", "f8c5", "e1g1", "g8f6"],
+        )
+        self.assertEqual(moves[0].comment, "good (or not) 1. d4")
+
+    def test_notation_goes_both_ways(self):
+        games = [
+            ("1. e4 d5 2. exd5 Nf6 3. Bb5+ c6 4. dxc6 Qb6 5. cxb7+ Qxb5 6. bxa8=Q", None),
+            ("1. e4 a6 2. e5 d5 3. exd6 Nf6 4. dxe7 Bd7 5. exd8=N", None),
+            ("1. Rad1 Kg7 2. Rd7+ Kg6 3. Rfd1", "6k1/8/8/8/8/8/6K1/R4R2 w - - 0 1"),
+            ("1. R1a3 Kf7 2. Kf2", "6k1/8/8/R7/8/8/6K1/R7 w - - 0 1"),
+            # The knight on c3 is pinned, so nothing needs to tell them apart.
+            ("1... Kf7 2. Ne2", "6k1/8/8/8/1b6/2N5/8/4K1N1 b - - 0 1"),
+            ("1. O-O-O Kf7 2. Rd7+", "6k1/8/8/8/8/8/8/R3K3 w Q - 0 1"),
+        ]
+        for text, fen in games:
+            for move in self.moves(text, fen):
+                self.assertEqual(review.to_san(move.before, move.white, move.uci), move.san)
+                self.assertEqual(review.play_uci(move.before, move.white, move.uci), move.after)
+
+    def test_reads_the_answer_of_the_engine(self):
+        lines = [
+            "info depth 9 multipv 1 score cp 10 nodes 5 pv a2a3\n",
+            "info depth 10 multipv 1 score cp 35 lowerbound nodes 9 pv d2d4\n",
+            "info depth 10 multipv 1 score cp 31 nodes 9 pv e2e4 e7e5\n",
+            "info depth 10 multipv 2 score mate -3 nodes 9 pv f2f3 e7e5\n",
+        ]
+        first, second = review.read_choices(lines, True)
+        self.assertEqual((first.score, first.mate, first.line), (0.31, None, ["e2e4", "e7e5"]))
+        self.assertEqual((second.score, second.mate), (-math.inf, 3))
+        self.assertEqual(review.read_choices(lines, False)[0].score, -0.31)
+        (mated,) = review.read_choices(["info depth 0 score mate 0\n"], False)
+        self.assertEqual((mated.score, mated.mate, mated.line), (math.inf, 0, []))
+
+    def label(self, move, best, second, after, previous=None):
+        choices = [review.Choice(best[0], None, [best[1]])]
+        if second is not None:
+            choices.append(review.Choice(second, None, ["a2a3"]))
+        return review.judge(move, previous, choices, after)[0]
+
+    def test_a_move_is_judged_by_the_chance_it_gives_away(self):
+        (move,) = self.moves("1. e4")
+        self.assertEqual(self.label(move, (0.3, "e2e4"), 0.2, 0.1), "best")
+        self.assertEqual(self.label(move, (0.3, "e2e4"), -2, 0.1), "great")
+        self.assertEqual(self.label(move, (0.3, "e2e4"), None, 0.3), "forced")
+        for after, label in (
+            (0.2, "excellent"), (-0.1, "good"), (-0.5, "inaccuracy"),
+            (-1.2, "mistake"), (-4, "blunder"), (-math.inf, "blunder"),
+        ):  # fmt: skip
+            self.assertEqual(self.label(move, (0.3, "d2d4"), 0.2, after), label)
+        # The same pawn matters less when the game is already won.
+        self.assertEqual(self.label(move, (11, "d2d4"), 11, 10), "excellent")
+
+    def test_black_is_judged_from_its_own_side(self):
+        _, move = self.moves("1. e4 e5")
+        self.assertEqual(self.label(move, (0, "c7c5"), 0, 4), "blunder")
+        self.assertEqual(self.label(move, (0, "c7c5"), 0, -4), "excellent")
+
+    def test_taking_back_is_not_a_great_move(self):
+        moves = self.moves("1. e4 d5 2. exd5 Qxd5")
+        label = self.label(moves[3], (0.3, "d8d5"), 2, 0.3, moves[2])
+        self.assertEqual(label, "best")
+
+    def test_finds_sacrifices(self):
+        # A bishop for a pawn, then a move that loses nothing.
+        text = "1. Bxh7+ Kh8 2. Bd3"
+        fen = "rnbq1rk1/pppp1ppp/4p3/8/8/3B1N2/PPPP1PPP/RNBQK2R w KQ - 0 1"
+        moves = self.moves(text, fen)
+        self.assertTrue(review.is_sacrifice(moves[0]))
+        self.assertFalse(review.is_sacrifice(moves[2]))
+        self.assertEqual(self.label(moves[0], (1, "d3h7"), 0.5, 1), "brilliant")
+        self.assertEqual(self.label(moves[0], (9, "d3h7"), 8, 9), "best")
+        # A defended knight attacked by a rook is not on offer.
+        (move,) = self.moves("1. Nd5", "3r2k1/8/8/8/2P5/2N5/8/6K1 w - - 0 1")
+        self.assertFalse(review.is_sacrifice(move))
+
+    def test_a_draw_by_repetition_is_not_a_blunder(self):
+        game = '[Event "?"]\n[Result "1/2-1/2"]\n\n1. Nf3 {book} Nf6 1/2-1/2\n'
+        won = review.Choice(5.0, None, ["a2a3"])
+        even = review.Choice(0.0, None, ["g8f6"])
+        data = review.review(game, [[even, even], [even, even], [won, won]])
+        self.assertEqual([row["label"] for row in data["moves"]], ["book", "best"])
+        self.assertEqual(data["moves"][1]["score"], "0,0")
+        self.assertEqual(data["accuracy"], {"white": None, "black": 100})
+
+    def test_names_cannot_break_the_page(self):
+        game = '[Event "?"]\n[Result "*"]\n\n1. e4 *\n'
+        choice = review.Choice(0.3, None, ["e2e4"])
+        data = review.review(game, [[choice, choice], [choice, choice]])
+        page = review.page({"White": "</script><b>"}, data, "")
+        self.assertEqual(page.count("</script>"), 1)
+        self.assertNotIn("<b>", page.split("<main>")[0])
 
 
 class Collecting(unittest.TestCase):

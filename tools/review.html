@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>$title</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --paper: light-dark(#fafaf8, #1c1c1b);
+  --panel: light-dark(#ffffff, #262625);
+  --ink: light-dark(#1a1a19, #f0f0ee);
+  --muted: light-dark(#62625e, #a8a8a2);
+  --rule: light-dark(#e3e3de, #3a3a38);
+  --hover: light-dark(#f0f0ec, #30302e);
+  --light: #ececdf; --dark: #769455; --recent: #f5db59;
+  --white-side: #f7f7f5; --black-side: #454543;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; padding: 24px 16px; background: var(--paper); color: var(--ink);
+  font: 15px/1.45 system-ui, sans-serif;
+}
+main {
+  max-width: 1080px; margin: auto; display: grid; gap: 24px;
+  grid-template-columns: minmax(0, 560px) minmax(300px, 1fr);
+}
+h1 { grid-column: 1 / -1; margin: 0; font-size: 22px; line-height: 1.25; }
+h1 small { display: block; font-size: 14px; font-weight: 400; color: var(--muted); }
+.stage { display: grid; align-content: start; grid-template-columns: 22px minmax(0, 1fr); gap: 4px 10px; }
+.bar {
+  position: relative; background: var(--black-side); border-radius: 3px;
+  overflow: hidden; border: 1px solid var(--rule);
+}
+.bar i { position: absolute; inset: auto 0 0; background: var(--white-side); transition: height .15s; }
+.bar.turned i { inset: 0 0 auto; }
+#board { width: 100%; display: block; align-self: start; border-radius: 3px; }
+.player { grid-column: 2; display: flex; justify-content: space-between; gap: 12px; min-width: 0; }
+.player b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.player span { flex: none; color: var(--muted); font-variant-numeric: tabular-nums; }
+.verdict {
+  grid-column: 2; min-height: 96px; margin-top: 6px; padding: 10px 14px;
+  background: var(--panel); border: 1px solid var(--rule); border-radius: 6px;
+}
+.verdict p { margin: 0; }
+.verdict p + p { margin-top: 4px; color: var(--muted); }
+.controls { grid-column: 2; display: flex; gap: 6px; margin-top: 4px; }
+button {
+  font: inherit; color: inherit; background: var(--panel); cursor: pointer;
+  border: 1px solid var(--rule); border-radius: 6px; padding: 6px 12px; min-width: 44px;
+}
+button:hover { background: var(--hover); }
+button:focus-visible { outline: 2px solid #3987e5; outline-offset: 1px; }
+.controls button { flex: 1 1 auto; padding: 6px 4px; white-space: nowrap; }
+.side { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+h2 { margin: 0 0 6px; font-size: 14px; font-weight: 600; }
+.chart { position: relative; }
+.chart svg { width: 100%; height: 130px; display: block; cursor: pointer; border-radius: 4px; }
+.tip {
+  position: absolute; top: 4px; pointer-events: none; white-space: nowrap; font-size: 13px;
+  background: var(--panel); border: 1px solid var(--rule); border-radius: 4px; padding: 2px 7px;
+}
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 3px 4px; text-align: right; font-variant-numeric: tabular-nums; }
+th:first-child, td:first-child { text-align: left; }
+thead th { color: var(--muted); font-weight: 400; overflow-wrap: anywhere; }
+tbody tr + tr > * { border-top: 1px solid var(--rule); }
+tbody th { font-weight: 400; white-space: nowrap; }
+tr.total > * { font-weight: 600; }
+.mark {
+  display: inline-block; min-width: 24px; height: 20px; margin-right: 6px; padding: 0 3px;
+  border-radius: 10px; color: #fff; font: 700 12px/20px system-ui, sans-serif; text-align: center;
+}
+.moves {
+  max-height: 340px; overflow-y: auto; border: 1px solid var(--rule); border-radius: 6px;
+  background: var(--panel); display: grid; grid-template-columns: 46px 1fr 1fr;
+}
+.moves > * { padding: 3px 6px; }
+.moves .number { color: var(--muted); font-variant-numeric: tabular-nums; }
+.moves button { border: 0; border-radius: 4px; text-align: left; background: none; }
+.moves button:hover { background: var(--hover); }
+.moves button[aria-current] { box-shadow: inset 0 0 0 2px #3987e5; }
+footer { grid-column: 1 / -1; color: var(--muted); font-size: 13px; }
+footer p { margin: 0 0 4px; max-width: 80ch; }
+@media (max-width: 860px) { main { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<main>
+  <h1><span id="players"></span><small id="outcome"></small></h1>
+  <div class="stage">
+    <div class="player"><b id="top"></b><span id="topAccuracy"></span></div>
+    <div class="bar" id="bar"><i></i></div>
+    <svg id="board" viewBox="0 0 800 800" role="img" aria-label="Tabuleiro"></svg>
+    <div class="player"><b id="bottom"></b><span id="bottomAccuracy"></span></div>
+    <div class="controls">
+      <button data-go="first" aria-label="Início">⏮</button>
+      <button data-go="back" aria-label="Lance anterior">◀</button>
+      <button data-go="next" aria-label="Próximo lance">▶</button>
+      <button data-go="last" aria-label="Fim">⏭</button>
+      <button data-go="error">Próximo erro</button>
+      <button data-go="turn">Girar</button>
+    </div>
+    <div class="verdict" id="verdict" aria-live="polite"></div>
+  </div>
+  <div class="side">
+    <section>
+      <h2>Chance de vitória das brancas</h2>
+      <div class="chart" id="chart"></div>
+    </section>
+    <section><table id="counts"></table></section>
+    <section><h2>Lances</h2><div class="moves" id="moves"></div></section>
+  </div>
+  <footer>
+    <p id="source"></p>
+    <p>Cada lance é julgado pela chance de vitória que perdeu em relação ao melhor. As regras são do projeto LBF Chess, e os números não são comparáveis aos de outros sites.</p>
+    <p>Teclas: ← e → andam lance a lance, E vai ao próximo erro, G gira o tabuleiro.</p>
+  </footer>
+</main>
+<script>
+const game = $data;
+const LABELS = {
+  brilliant: ["!!", "Brilhante", "#0f8a80"],
+  great: ["!", "Ótimo", "#2f6fb5"],
+  best: ["★", "Melhor", "#3f7d22"],
+  excellent: ["✓✓", "Excelente", "#4d7d33"],
+  good: ["✓", "Bom", "#5f7a55"],
+  book: ["≡", "Abertura", "#7d6650"],
+  forced: ["→", "Único lance possível", "#6b6b67"],
+  inaccuracy: ["?!", "Imprecisão", "#9a6a00"],
+  mistake: ["?", "Erro", "#b8541a"],
+  blunder: ["??", "Capivarada", "#c02f2f"],
+};
+const ERRORS = ["inaccuracy", "mistake", "blunder"];
+const PIECES = { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" };
+const moves = game.moves, $$ = (id) => document.getElementById(id);
+let now = 0, turned = false;
+
+function make(tag, attributes = {}, text) {
+  const svg = ["svg", "rect", "text", "path", "line", "circle", "polygon"].includes(tag);
+  const element = svg
+    ? document.createElementNS("http://www.w3.org/2000/svg", tag)
+    : document.createElement(tag);
+  for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, value);
+  if (text !== undefined) element.textContent = text;
+  return element;
+}
+
+function mark(label) {
+  const [sign, name, color] = LABELS[label];
+  return make("span", { class: "mark", style: "background:" + color, title: name }, sign);
+}
+
+const decimal = (value) => String(value).replace(".", ",");
+// Moves are counted from 1; 0 is the position before the first one.
+const offset = moves.length && !moves[0].white ? 1 : 0;
+const numberOf = (index) => game.firstNumber + Math.floor((index - 1 + offset) / 2);
+const titleOf = (index) =>
+  numberOf(index) + (moves[index - 1].white ? ". " : "... ") + moves[index - 1].san;
+
+function drawBoard() {
+  const move = moves[now - 1], board = move ? move.board : game.start, view = $$("board");
+  const at = (square) => {
+    const file = square % 8, rank = Math.floor(square / 8);
+    return turned ? [700 - file * 100, rank * 100] : [file * 100, 700 - rank * 100];
+  };
+  view.replaceChildren();
+  for (let square = 0; square < 64; square++) {
+    const [x, y] = at(square), light = (square % 8 + Math.floor(square / 8)) % 2;
+    const recent = move && move.squares.includes(square);
+    const fill = recent ? "var(--recent)" : light ? "var(--light)" : "var(--dark)";
+    view.append(make("rect", { x, y, width: 100, height: 100, fill }));
+    const ink = light && !recent ? "#5d7743" : recent ? "#5c5010" : "#f3f3ea";
+    if (x === 0)
+      view.append(make("text", { x: 5, y: y + 22, "font-size": 19, fill: ink }, Math.floor(square / 8) + 1));
+    if (y === 700)
+      view.append(make("text", { x: x + 84, y: 794, "font-size": 19, fill: ink }, "abcdefgh"[square % 8]));
+  }
+  for (let square = 0; square < 64; square++) {
+    const piece = board[square];
+    if (piece === ".") continue;
+    const [x, y] = at(square), white = piece !== piece.toLowerCase();
+    // The last character asks for a plain symbol instead of an emoji.
+    view.append(make("text", {
+      x: x + 50, y: y + 79, "font-size": 82, "text-anchor": "middle",
+      "font-family": "'DejaVu Sans', 'Segoe UI Symbol', 'Noto Sans Symbols2', sans-serif",
+      fill: white ? "#fff" : "#1f1f1f", stroke: white ? "#1f1f1f" : "#d9d9d9",
+      "stroke-width": white ? 2 : 1,
+    }, PIECES[piece.toLowerCase()] + "\ufe0e"));
+  }
+  if (move && move.best && !["excellent", "good", "forced"].includes(move.label)) {
+    const [from, to] = move.best.map((square) => at(square).map((value) => value + 50));
+    const size = Math.hypot(to[0] - from[0], to[1] - from[1]);
+    const [dx, dy] = [(to[0] - from[0]) / size, (to[1] - from[1]) / size];
+    const neck = [to[0] - 34 * dx, to[1] - 34 * dy];
+    const head = [to, [neck[0] - 20 * dy, neck[1] + 20 * dx], [neck[0] + 20 * dy, neck[1] - 20 * dx]];
+    const look = { stroke: "#1d5fb0", "stroke-width": 13, opacity: 0.8 };
+    view.append(make("line", { x1: from[0], y1: from[1], x2: neck[0], y2: neck[1], ...look }));
+    view.append(make("polygon", { points: head.join(" "), fill: "#1d5fb0", opacity: 0.8 }));
+  }
+  if (move) {
+    const [x, y] = at(move.squares[1]), [sign, , color] = LABELS[move.label];
+    const cx = Math.min(x + 88, 776), cy = Math.max(y + 12, 24);
+    view.append(make("circle", { cx, cy, r: 22, fill: color, stroke: "#fff", "stroke-width": 3 }));
+    view.append(make("text", {
+      x: cx, y: cy + 8, "font-size": 23, "font-weight": 700, "text-anchor": "middle", fill: "#fff",
+    }, sign));
+  }
+}
+
+function drawVerdict() {
+  const box = $$("verdict"), move = moves[now - 1];
+  box.replaceChildren();
+  if (!move) {
+    box.append(make("p", {}, "Posição inicial, avaliação " + game.startScore + "."));
+    return;
+  }
+  const first = make("p");
+  first.append(mark(move.label), make("b", {}, titleOf(now)));
+  first.append(" · " + LABELS[move.label][1] + " · avaliação " + move.score);
+  box.append(first);
+  if (move.label === "book") return;
+  if (move.loss >= 0.1)
+    box.append(make("p", {}, "Perdeu " + decimal(move.loss) + " pontos de chance de vitória, de 100."));
+  if (move.line.length) {
+    const start = move.best ? "Melhor (" + move.bestScore + "): " : "Linha esperada: ";
+    box.append(make("p", {}, start + move.line.join(" ")));
+  }
+}
+
+const shares = [game.startShare, ...moves.map((move) => move.share)];
+const across = (index) => (shares.length > 1 ? (600 * index) / (shares.length - 1) : 0);
+let cursor;
+
+function drawChart() {
+  const view = make("svg", { viewBox: "0 0 600 130", preserveAspectRatio: "none" });
+  const points = shares.map((share, index) => across(index) + "," + (130 - 1.3 * share));
+  view.append(make("rect", { width: 600, height: 130, fill: "var(--black-side)" }));
+  view.append(make("path", { d: "M0,130 L" + points.join(" L") + " L600,130 Z", fill: "var(--white-side)" }));
+  const thin = { "vector-effect": "non-scaling-stroke", "stroke-width": 1 };
+  view.append(make("line", { x1: 0, x2: 600, y1: 65, y2: 65, stroke: "#8b8b86", "stroke-dasharray": "4 3", ...thin }));
+  cursor = make("line", { y1: 0, y2: 130, stroke: "#3987e5", ...thin, "stroke-width": 2 });
+  view.append(cursor);
+  const box = $$("chart"), tip = make("div", { class: "tip", hidden: "" });
+  box.append(view, tip);
+  // Dots are not part of the drawing, which is stretched.
+  moves.forEach((move, index) => {
+    if (!["brilliant", "great", "mistake", "blunder"].includes(move.label)) return;
+    box.append(make("i", {
+      style: "position:absolute;width:9px;height:9px;border-radius:50%;pointer-events:none;" +
+        "border:1.5px solid #fff;transform:translate(-50%,-50%);background:" + LABELS[move.label][2] +
+        ";left:" + across(index + 1) / 6 + "%;top:" + 1.3 * (100 - move.share) + "px",
+    }));
+  });
+  const under = (event) => {
+    const area = view.getBoundingClientRect();
+    const place = ((event.clientX - area.left) / area.width) * (shares.length - 1);
+    return Math.min(Math.max(Math.round(place), 0), shares.length - 1);
+  };
+  view.addEventListener("click", (event) => go(under(event)));
+  view.addEventListener("mousemove", (event) => {
+    const index = under(event), move = moves[index - 1];
+    tip.hidden = false;
+    tip.textContent = move
+      ? titleOf(index) + " · " + LABELS[move.label][1] + " · " + move.score
+      : "Início · " + game.startScore;
+    const right = across(index) > 300;
+    tip.style.left = right ? "auto" : across(index) / 6 + 2 + "%";
+    tip.style.right = right ? 102 - across(index) / 6 + "%" : "auto";
+  });
+  view.addEventListener("mouseleave", () => (tip.hidden = true));
+}
+
+function drawCounts() {
+  const table = $$("counts"), head = make("thead"), body = make("tbody"), row = make("tr");
+  row.append(make("th", { scope: "col" }, "Resumo"), make("th", { scope: "col" }, game.white));
+  row.append(make("th", { scope: "col" }, game.black));
+  head.append(row);
+  const line = (title, values, total) => {
+    const row = make("tr", total ? { class: "total" } : {}), cell = make("th", { scope: "row" });
+    cell.append(...title);
+    row.append(cell, ...values.map((value) => make("td", {}, value)));
+    body.append(row);
+  };
+  const percent = (value) => (value === null ? "–" : decimal(value) + "%");
+  line(["Precisão"], [percent(game.accuracy.white), percent(game.accuracy.black)], true);
+  for (const label of Object.keys(LABELS)) {
+    const count = (white) => moves.filter((move) => move.label === label && move.white === white).length;
+    if (count(true) + count(false))
+      line([mark(label), LABELS[label][1]], [count(true), count(false)]);
+  }
+  table.append(head, body);
+}
+
+const buttons = [];
+function drawMoves() {
+  const list = $$("moves");
+  moves.forEach((move, index) => {
+    if (move.white || index === 0) list.append(make("span", { class: "number" }, numberOf(index + 1) + "."));
+    if (index === 0 && !move.white) list.append(make("span", {}, "…"));
+    const button = make("button", { type: "button" });
+    button.append(mark(move.label), move.san);
+    button.addEventListener("click", () => go(index + 1));
+    buttons.push(button);
+    list.append(button);
+  });
+}
+
+function drawPlayers() {
+  const side = (color) => [
+    game[color], game.accuracy[color] === null ? "" : "Precisão " + decimal(game.accuracy[color]) + "%",
+  ];
+  const [top, bottom] = turned ? ["white", "black"] : ["black", "white"];
+  [$$("top").textContent, $$("topAccuracy").textContent] = side(top);
+  [$$("bottom").textContent, $$("bottomAccuracy").textContent] = side(bottom);
+}
+
+function go(index) {
+  now = Math.min(Math.max(index, 0), moves.length);
+  drawBoard();
+  drawVerdict();
+  $$("bar").classList.toggle("turned", turned);
+  $$("bar").firstElementChild.style.height = shares[now] + "%";
+  cursor.setAttribute("x1", across(now));
+  cursor.setAttribute("x2", across(now));
+  buttons.forEach((button) => button.removeAttribute("aria-current"));
+  const button = buttons[now - 1], list = $$("moves");
+  if (button) {
+    button.setAttribute("aria-current", "true");
+    const place = button.offsetTop - list.offsetTop;
+    if (place < list.scrollTop || place > list.scrollTop + list.clientHeight - 40)
+      list.scrollTop = place - list.clientHeight / 2;
+  } else list.scrollTop = 0;
+}
+
+const actions = {
+  first: () => go(0),
+  back: () => go(now - 1),
+  next: () => go(now + 1),
+  last: () => go(moves.length),
+  error: () => {
+    const next = moves.findIndex((move, index) => index >= now && ERRORS.includes(move.label));
+    if (next >= 0) go(next + 1);
+  },
+  turn: () => { turned = !turned; drawPlayers(); go(now); },
+};
+document.querySelectorAll("[data-go]").forEach((button) =>
+  button.addEventListener("click", actions[button.dataset.go]));
+document.addEventListener("keydown", (event) => {
+  const keys = { ArrowLeft: "back", ArrowRight: "next", Home: "first", End: "last", e: "error", g: "turn" };
+  const action = keys[event.key.length === 1 ? event.key.toLowerCase() : event.key];
+  if (!action || event.ctrlKey || event.metaKey || event.altKey) return;
+  event.preventDefault();
+  actions[action]();
+});
+
+const endings = { "1-0": "Vitória das brancas", "0-1": "Vitória das pretas", "1/2-1/2": "Empate" };
+$$("players").textContent = game.white + " × " + game.black;
+$$("outcome").textContent = (endings[game.result] || "Sem resultado") + ", " +
+  (moves.length ? numberOf(moves.length) - game.firstNumber + 1 : 0) + " lances";
+$$("source").textContent = game.source;
+drawPlayers();
+drawChart();
+drawCounts();
+drawMoves();
+go(Number(location.hash.slice(1)) || 0);
+</script>
+</body>
+</html>
