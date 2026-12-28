@@ -53,4 +53,31 @@ Se alguma partida terminar por travamento, lance ilegal ou tempo, o resultado n�
 
 ## Resultado
 
-*Em andamento.*
+**Funcionou.** O teste aceitou +10 Elo depois de 365 partidas, em 20 minutos. Pela regra acima, a versão 1.2 recebe o LMR.
+
+| Vitórias | Empates | Derrotas | Elo (intervalo de 95%) |
+|---|---|---|---|
+| 192 | 76 | 97 | +92 (60 a 126) |
+
+Nenhuma partida terminou por travamento, lance ilegal ou tempo.
+
+![Diferença de força estimada ao longo das partidas](elo.png)
+
+![Evidência acumulada no teste SPRT](sprt.png)
+
+Os dados completos estão em [result.json](result.json).
+
+## Por quê
+
+Nas partidas, com o mesmo tempo, a engine enxergou mais longe: 7,82 meios-lances por jogada, em média, contra 6,17 do adversário. A conta usa os 40 primeiros lances de cada lado, sem os de abertura nem as buscas que acharam mate.
+
+O ganho de distância é bem maior que o do history (6,11 contra 5,85), mas o de Elo é parecido. Faz sentido: com LMR, parte dos lances é olhada menos longe do que o número diz.
+
+O ganho também foi maior que nas partidas rápidas da escolha (+28, de 4 a 53). Isso combina com a hipótese: com mais tempo, há mais busca para encurtar.
+
+## Limites
+
+- O teste para assim que decide, então a estimativa de Elo tende a exagerar um pouco.
+- A regra foi escolhida entre três que empataram nas partidas rápidas. Outra regra pode ser melhor que esta.
+- O +92 é contra a versão 1.1, e o +116 do history foi contra a 1.0. Os dois não podem ser somados para dizer quanto a 1.2 ganha da 1.0: isso precisa de um teste direto.
+- O resultado vale para a LBF Chess neste ritmo de jogo. Outra engine, ou partidas mais longas, podem ter outro ganho.
