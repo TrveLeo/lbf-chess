@@ -1,7 +1,10 @@
 //! Trains the network that judges positions, from the samples written by
 //! examples/selfplay.rs. No machine learning library is used.
 //!
-//! Usage: cargo run --release --example train -- <samples> <output> <passes> <rate> <seed>
+//! Usage: cargo run --release --example train -- <samples>... <output> <passes> <rate> <seed>
+//!
+//! There may be several folders of samples, one per generation. All of them
+//! teach, but only the first one measures.
 //!
 //! The output folder gets network.f32, with the weights as 32-bit floats,
 //! network.bin, with whole numbers, which the engine reads (src/network.rs),
@@ -14,7 +17,8 @@
 //! the side to move first. The sigmoid of the output is the expected result,
 //! from 0 (loss) to 1 (win).
 //!
-//! One in every 20 games never takes part in the training and only measures it.
+//! One in every 20 games never takes part in the training. Those of the first
+//! folder measure it; those of the other folders are left out.
 //! The same command always gives the same network, whatever the number of
 //! threads.
 
@@ -409,28 +413,55 @@ fn advantage(samples: &[Bytes], worse: &[f32], better: &[f32], seed: u64) -> [f6
     ]
 }
 
-fn read_samples(folder: &Path) -> Vec<Bytes> {
+/// Adds the samples of a folder to `training` and those of the games held out
+/// to `held_out`. Works file by file, because all the samples may not fit in
+/// the memory twice.
+fn read_samples(folder: &Path, training: &mut Vec<Bytes>, held_out: &mut Vec<Bytes>) {
     let mut files: Vec<_> = std::fs::read_dir(folder)
         .expect("cannot read the samples")
         .map(|entry| entry.expect("cannot read the samples").path())
         .filter(|path| path.extension().is_some_and(|end| end == "bin"))
         .collect();
+    assert!(!files.is_empty(), "no samples in {}", folder.display());
     files.sort();
-    let mut samples = Vec::new();
     for file in files {
         let bytes = std::fs::read(&file).expect("cannot read the samples");
-        let (chunks, rest) = bytes.as_chunks::<SAMPLE_BYTES>();
+        let (samples, rest) = bytes.as_chunks::<SAMPLE_BYTES>();
         assert!(rest.is_empty(), "{} is not whole", file.display());
-        samples.extend_from_slice(chunks);
+        for sample in samples {
+            assert!(Sample::from_bytes(sample).is_some());
+            if game(sample).is_multiple_of(HELD_OUT) {
+                held_out.push(*sample);
+            } else {
+                training.push(*sample);
+            }
+        }
     }
-    samples
+}
+
+/// The samples to learn from, of all the folders, and the ones that measure,
+/// of the first folder only. The numbers of the games start again in each
+/// folder, so mixing the held-out games would join different ones.
+fn read_folders(folders: &[impl AsRef<Path>]) -> (Vec<Bytes>, Vec<Bytes>) {
+    let (mut training, mut held_out) = (Vec::new(), Vec::new());
+    for (index, folder) in folders.iter().enumerate() {
+        let mut left_out = Vec::new();
+        let held_out = if index == 0 {
+            &mut held_out
+        } else {
+            &mut left_out
+        };
+        read_samples(folder.as_ref(), &mut training, held_out);
+    }
+    (training, held_out)
 }
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let [folder, out, passes, rate, seed] = &args[..] else {
-        panic!("usage: train <samples> <output> <passes> <rate> <seed>");
+    let [folders @ .., out, passes, rate, seed] = &args[..] else {
+        panic!("usage: train <samples>... <output> <passes> <rate> <seed>");
     };
+    assert!(!folders.is_empty(), "no folder of samples");
     let out = Path::new(out);
     let passes: usize = passes.parse().expect("passes must be a number");
     let rate: f64 = rate.parse().expect("the rate must be a number");
@@ -441,12 +472,7 @@ fn main() {
         std::fs::write(out.join(name), content).expect("cannot write to the folder");
     };
 
-    let samples = read_samples(Path::new(folder));
-    assert!(samples.iter().all(|s| Sample::from_bytes(s).is_some()));
-    let (held_out, training): (Vec<Bytes>, Vec<Bytes>) = samples
-        .iter()
-        .partition(|sample| game(sample).is_multiple_of(HELD_OUT));
-    drop(samples);
+    let (training, held_out) = read_folders(folders);
     let scale = fit_scale(training.iter().map(|s| (score(s).into(), points(s))));
 
     // The current evaluation gets a scale of its own, so that it is not blamed
@@ -662,6 +688,37 @@ mod tests {
                 expected
             );
         }
+    }
+
+    #[test]
+    fn only_the_first_folder_measures() {
+        let root = std::env::temp_dir().join(format!("lbf-train-{}", std::process::id()));
+        let folders = [root.join("new"), root.join("old")];
+        // Both folders have games 0 to 40; the score tells them apart.
+        for (score, folder) in [1, 2].into_iter().zip(&folders) {
+            std::fs::create_dir_all(folder).unwrap();
+            let games = (0..=40).flat_map(|game| sample(FENS[1], score, Outcome::Draw, game));
+            std::fs::write(
+                folder.join("samples-0000000.bin"),
+                games.collect::<Vec<_>>(),
+            )
+            .unwrap();
+        }
+        let both = read_folders(&folders);
+        let one = read_folders(&folders[..1]);
+        std::fs::remove_dir_all(&root).unwrap();
+
+        let list = |samples: &[Bytes]| -> Vec<(i16, u32)> {
+            samples.iter().map(|s| (score(s), game(s))).collect()
+        };
+        assert_eq!(list(&both.1), [(1, 0), (1, 20), (1, 40)]);
+        assert_eq!(both.1, one.1);
+        let learned = |score| (0..=40).filter(|g| g % 20 != 0).map(move |g| (score, g));
+        assert_eq!(list(&one.0), learned(1).collect::<Vec<_>>());
+        assert_eq!(
+            list(&both.0),
+            learned(1).chain(learned(2)).collect::<Vec<_>>()
+        );
     }
 
     #[test]
