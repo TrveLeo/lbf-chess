@@ -170,7 +170,7 @@ class Engine:
         for line in self.until("uciok"):
             if line.startswith("id name "):
                 self.name = short(line.removeprefix("id name ").strip())
-        for option, value in (("Threads", 1), ("Hash", 64), ("MultiPV", 2)):
+        for option, value in (("Threads", 1), ("Hash", 16), ("MultiPV", 2)):
             self.send(f"setoption name {option} value {value}")
 
     def send(self, text):
@@ -411,19 +411,44 @@ def page(tags, data, source):
     return template.substitute(title=html.escape(players), data=text)
 
 
+def saved(path, source, game):
+    """What an earlier review wrote, if it was the same review."""
+    if not path.exists():
+        return None
+    found = re.search(r"(?m)^const game = (.*);$", path.read_text(encoding="utf-8"))
+    data = json.loads(found[1]) if found else {}
+    played = [move.san for move in read_moves(game)]
+    same = data.get("source") == source and [m["san"] for m in data["moves"]] == played
+    return data if same else None
+
+
+def describe(engine, nodes):
+    count = f"{nodes:,}".replace(",", ".")
+    return f"Análise: {engine}, {count} nós por posição."
+
+
+def engine_options(parser, nodes):
+    parser.add_argument("--engine", default="stockfish", help="a strong UCI engine")
+    parser.add_argument("--nodes", type=int, default=nodes, help="per position")
+    parser.add_argument("--workers", type=int, default=4, help="positions at a time")
+    parser.add_argument("--cpus", help='where the engine runs, like "8,9,10,11"')
+
+
+def find_engine(parser, args):
+    path = shutil.which(os.path.expanduser(args.engine))
+    if path is None:
+        parser.error(f"engine not found: {args.engine}")
+    return path
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("pgn", type=pathlib.Path)
     parser.add_argument("--game", type=int, default=1, help="place in the file, from 1")
-    parser.add_argument("--engine", default="stockfish", help="a strong UCI engine")
-    parser.add_argument("--nodes", type=int, default=300_000, help="per position")
-    parser.add_argument("--workers", type=int, default=4, help="positions at a time")
-    parser.add_argument("--cpus", help='where the engine runs, like "8,9,10,11"')
+    engine_options(parser, 300_000)
     parser.add_argument("--out", type=pathlib.Path, help="the page to write")
     args = parser.parse_args()
-    path = shutil.which(os.path.expanduser(args.engine))
-    if path is None:
-        parser.error(f"engine not found: {args.engine}")
+    path = find_engine(parser, args)
     games = pgn.read_games(args.pgn)
     if not 1 <= args.game <= len(games):
         parser.error(f"--game must be from 1 to {len(games)}")
@@ -433,14 +458,12 @@ def main():
 
     positions, engine = analyse(game, path, args.nodes, args.workers, args.cpus)
     data = review(game, positions)
-    nodes = f"{args.nodes:,}".replace(",", ".")
-    source = f"Análise: {engine}, {nodes} nós por posição."
     out = args.out
     if out is None:
         out = matches.ROOT / f"matches/reviews/{args.pgn.resolve().parent.name}"
         out = out / f"{args.pgn.stem}-{args.game}.html"
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(page(tags, data, source), encoding="utf-8")
+    out.write_text(page(tags, data, describe(engine, args.nodes)), encoding="utf-8")
     print(out)
 
 

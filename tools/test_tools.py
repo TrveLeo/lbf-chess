@@ -12,6 +12,7 @@ import collection
 import matches
 import replay
 import review
+import review_match
 import root_orders
 import stats
 
@@ -208,6 +209,80 @@ class Reviewing(unittest.TestCase):
         page = review.page({"White": "</script><b>"}, data, "")
         self.assertEqual(page.count("</script>"), 1)
         self.assertNotIn("<b>", page.split("<main>")[0])
+
+
+class ReviewingMatches(unittest.TestCase):
+    START = replay.START
+    ENDING = "....K..." + "." * 40 + "........" + "....k..r"
+
+    def game(self, start, shares, boards=None, labels=None):
+        """A review with White and Black moving in turns; `shares` are White's."""
+        moves = []
+        for index, share in enumerate(shares[1:]):
+            white = index % 2 == 0
+            loss = max(0, (shares[index] - share) * (1 if white else -1))
+            moves.append(
+                {
+                    "san": f"m{index}",
+                    "white": white,
+                    "board": boards[index + 1] if boards else start,
+                    "label": labels[index] if labels else "blunder" if loss >= 20 else "best",
+                    "loss": loss,
+                    "share": share,
+                    "score": "",
+                    "bestScore": "",
+                    "line": ["x"],
+                }
+            )
+        names = {"white": "New", "black": "Old", "result": "*", "number": 1, "page": "p"}
+        accuracy = {"white": 90, "black": 90}
+        data = {"start": start, "startShare": shares[0], "firstNumber": 1}
+        return {**data, "moves": moves, "accuracy": accuracy, **names}
+
+    def test_phases_follow_the_pieces_and_the_start(self):
+        self.assertEqual(review_match.phase(self.START, 0, True), "opening")
+        self.assertEqual(review_match.phase(self.START, 24, True), "middlegame")
+        self.assertEqual(review_match.phase(self.START, 0, False), "middlegame")
+        self.assertEqual(review_match.phase(self.ENDING, 0, True), "endgame")
+
+    def test_decided_positions_and_forced_moves_do_not_count(self):
+        labels = ["book", "best", "best", "forced", "best"]
+        data = self.game(self.START, [50, 50, 50, 5, 5, 5], labels=labels)
+        self.assertEqual([index for _, _, index in review_match.judged(data)], [1, 2])
+
+    def test_finds_who_got_lost_for_good_and_when(self):
+        boards = [self.START] * 4 + [self.ENDING] * 3
+        # White falls, comes back and falls again, now in the ending.
+        data = self.game(self.START, [50, 20, 50, 50, 50, 15, 10], boards)
+        self.assertEqual(review_match.turning_point(data), ("white", "endgame"))
+        data = self.game(self.START, [50, 50, 90, 90])
+        self.assertEqual(review_match.turning_point(data), ("black", "opening"))
+        self.assertIsNone(review_match.turning_point(self.game(self.START, [50, 20, 50])))
+        # A side that was already lost at the start did not lose its way.
+        self.assertIsNone(review_match.turning_point(self.game(self.START, [10, 10, 5])))
+
+    def test_summary_counts_each_player_whatever_the_color(self):
+        first = self.game(self.START, [50, 20, 20])
+        second = dict(self.game(self.START, [50, 50, 80]), white="Old", black="New", number=2)
+        data = review_match.summarize([first, second])
+        new, old = data["rows"]
+        self.assertEqual((new["player"], new["phase"], new["moves"]), ("New", "opening", 2))
+        self.assertEqual((new["loss"], new["errors"], new["lost"]), (30, 100, 2))
+        self.assertEqual((old["loss"], old["lost"], old["interval"]), (0, 0, [0, 0]))
+        self.assertEqual([move["game"] for move in data["worst"]["New"]], [1, 2])
+        self.assertEqual(data["worst"]["Old"], [])
+
+    def test_only_the_same_review_is_used_again(self):
+        game = '[Event "?"]\n[White "A; B"]\n[Result "*"]\n\n1. e4 *\n'
+        choice = review.Choice(0.3, None, ["e2e4"])
+        data = review.review(game, [[choice, choice], [choice, choice]])
+        with tempfile.TemporaryDirectory() as folder:
+            path = pathlib.Path(folder) / "game.html"
+            self.assertIsNone(review.saved(path, "x", game))
+            path.write_text(review.page({"White": "A; B"}, data, "x"), encoding="utf-8")
+            self.assertEqual(review.saved(path, "x", game)["white"], "A; B")
+            self.assertIsNone(review.saved(path, "y", game))
+            self.assertIsNone(review.saved(path, "x", game.replace("e4", "d4")))
 
 
 class Collecting(unittest.TestCase):

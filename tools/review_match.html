@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Análise: $title</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --paper: light-dark(#fafaf8, #1c1c1b); --ink: light-dark(#1a1a19, #f0f0ee);
+  --panel: light-dark(#ffffff, #262625);
+  --muted: light-dark(#62625e, #a8a8a2); --rule: light-dark(#e3e3de, #3a3a38);
+  --first: light-dark(#257de0, #338ced); --second: light-dark(#f47230, #e76624);
+  --link: light-dark(#1d5fb0, #7db4f2);
+}
+body { margin: 0; padding: 28px 16px; background: var(--paper); color: var(--ink); font: 15px/1.5 system-ui, sans-serif; }
+main { max-width: 860px; margin: auto; }
+h1 { margin: 0 0 4px; font-size: 24px; line-height: 1.25; }
+h2 { margin: 36px 0 4px; font-size: 17px; }
+p { margin: 0 0 12px; max-width: 72ch; }
+.muted { color: var(--muted); }
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 6px 8px; text-align: right; font-variant-numeric: tabular-nums; border-bottom: 1px solid var(--rule); }
+th { font-weight: 400; color: var(--muted); vertical-align: bottom; }
+.text { text-align: left; white-space: nowrap; }
+a { color: var(--link); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 8px 0; }
+.key { display: inline-block; width: 11px; height: 11px; border-radius: 2px; margin-right: 6px; }
+.chart { display: grid; grid-template-columns: max-content 1fr; gap: 14px 14px; align-items: center; }
+.bars { display: grid; gap: 2px; border-left: 1px solid var(--muted); }
+.bars div { display: flex; align-items: center; gap: 8px; height: 20px; }
+.bars i { height: 100%; border-radius: 0 4px 4px 0; }
+.bars span { font-variant-numeric: tabular-nums; }
+.bars div:hover { background: var(--panel); }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="name"></h1>
+  <p class="muted" id="origin"></p>
+  <h2>Onde cada lado mais erra</h2>
+  <p class="muted">Chance de vitória perdida por lance, em pontos de 100. Barra maior é pior.</p>
+  <div class="legend" id="legend"></div>
+  <div class="chart" id="chart"></div>
+  <h2>Os números</h2>
+  <div class="scroll"><table id="rows"></table></div>
+  <h2>Os piores lances</h2>
+  <div id="worst"></div>
+  <h2>Partidas</h2>
+  <div class="scroll"><table id="games"></table></div>
+  <h2>Como ler</h2>
+  <p>Final é quando restam até 6 peças, sem contar reis e peões. Abertura são os 12 primeiros lances de cada lado, nas partidas que começam da posição inicial. O resto é meio de jogo.</p>
+  <p>Só contam os lances jogados com a partida em disputa: chance de vitória entre 10 e 90 de 100 antes do lance. Em uma posição já decidida quase não há o que perder, e a fase pareceria boa sem ser. Lances de abertura sorteados e lances únicos também ficam fora.</p>
+  <p>“Ficou perdida” conta as partidas em que a chance do jogador caiu abaixo de 25 e não voltou mais.</p>
+  <p class="muted">As regras são do projeto LBF Chess, e os números não são comparáveis aos de outros sites.</p>
+</main>
+<script>
+const match = $data;
+const PHASES = { opening: "Abertura", middlegame: "Meio de jogo", endgame: "Final" };
+const LABELS = { inaccuracy: "Imprecisão", mistake: "Erro", blunder: "Capivarada" };
+const by = (id) => document.getElementById(id);
+const decimal = (value) => value.toFixed(1).replace(".", ",");
+function make(tag, attributes, ...children) {
+  const element = document.createElement(tag);
+  for (const [key, value] of Object.entries(attributes || {})) element.setAttribute(key, value);
+  element.append(...children);
+  return element;
+}
+function table(target, heads, rows) {
+  const cells = (tag, values) => make("tr", {}, ...values.map((value, index) =>
+    make(tag, heads[index][1] ? { class: "text" } : {}, value)));
+  target.append(make("thead", {}, cells("th", heads.map((head) => head[0]))),
+    make("tbody", {}, ...rows.map((row) => cells("td", row))));
+}
+const color = (player) => (match.players.indexOf(player) === 0 ? "var(--first)" : "var(--second)");
+const drawn = match.drawn ? ", sorteadas entre " + match.drawn[1] + " (semente " + match.drawn[2] + ")" : "";
+by("name").textContent = "Análise do match " + match.name;
+by("origin").textContent = match.players.join(" × ") + ". " + match.games.length + " partidas" + drawn + ". " + match.source;
+
+for (const player of match.players)
+  by("legend").append(make("span", {}, make("i", { class: "key", style: "background:" + color(player) }), player));
+const most = Math.max(...match.rows.map((row) => row.loss), 0.1);
+for (const [phase, title] of Object.entries(PHASES)) {
+  const rows = match.rows.filter((row) => row.phase === phase);
+  if (!rows.length) continue;
+  by("chart").append(make("span", {}, title), make("div", { class: "bars" }, ...rows.map((row) =>
+    make("div", { title: row.player + ", " + title.toLowerCase() + ": " + decimal(row.loss) + " por lance, em " + row.moves + " lances" },
+      make("i", { style: "width:" + (82 * row.loss) / most + "%;background:" + color(row.player) }),
+      make("span", {}, decimal(row.loss))))));
+}
+table(by("rows"),
+  [["Jogador", 1], ["Fase", 1], ["Perda por lance"], ["Intervalo de 95%"], ["Erros e capivaradas a cada 100 lances"], ["Ficou perdida"], ["Lances"], ["Partidas"]],
+  match.rows.map((row) => [row.player, PHASES[row.phase], decimal(row.loss),
+    row.interval ? row.interval.map(decimal).join(" a ") : "–", decimal(row.errors), row.lost, row.moves, row.games]));
+for (const player of match.players) {
+  if (!match.worst[player].length) continue;
+  const target = make("table");
+  by("worst").append(make("p", { style: "margin-top:16px" }, make("b", {}, player)), make("div", { class: "scroll" }, target));
+  table(target, [["Partida", 1], ["Lance", 1], ["Classificação", 1], ["Melhor era", 1], ["Avaliação"], ["Perda"]],
+    match.worst[player].map((move) => [
+      String(move.game),
+      make("a", { href: move.page + "#" + move.ply }, move.number + (move.white ? ". " : "... ") + move.san),
+      LABELS[move.label] || "Aceitável", move.better[0] || "–", move.from + " → " + move.to, decimal(move.loss)]));
+}
+const percent = (value) => (value === null ? "–" : decimal(value) + "%");
+table(by("games"), [["Partida", 1], ["Brancas", 1], ["Pretas", 1], ["Resultado", 1], ["Precisão das brancas"], ["Precisão das pretas"], ["Lances"]],
+  match.games.map((game) => [make("a", { href: game.page }, "Partida " + game.number), game.white, game.black,
+    game.result === "1/2-1/2" ? "½–½" : game.result.replace("-", "–"), percent(game.accuracy.white), percent(game.accuracy.black), game.moves]));
+</script>
+</body>
+</html>
