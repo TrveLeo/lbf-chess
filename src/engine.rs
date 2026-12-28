@@ -36,6 +36,7 @@ impl Default for Techniques {
             history: true,
             lmr: true,
             nnue: true,
+            repetition: true,
             ..Techniques::NONE
         }
     }
