@@ -1,0 +1,39 @@
+{
+  "current": {
+    "first": 3
+  },
+  "last score": {
+    "first": 3
+  },
+  "mean": {
+    "temperature": 10,
+    "first": 3
+  },
+  "penalty": {
+    "weight": -0.25,
+    "relative": false,
+    "first": 3
+  },
+  "no interference": {
+    "temperature": 5,
+    "first": 3
+  },
+  "QIS": {
+    "temperature": 5,
+    "delta": 150,
+    "relative": false,
+    "first": 3
+  },
+  "QIS, pilot values": {
+    "temperature": 100,
+    "delta": 150,
+    "relative": false,
+    "first": 3
+  },
+  "QIS reversed": {
+    "temperature": 5,
+    "delta": 150,
+    "relative": false,
+    "first": 3
+  }
+}

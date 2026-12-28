@@ -1,5 +1,7 @@
 """Tests of the match tools: python3 -m unittest discover tools"""
 
+import cmath
+import math
 import pathlib
 import random
 import tempfile
@@ -7,6 +9,7 @@ import unittest
 
 import matches
 import replay
+import root_orders
 import stats
 
 
@@ -98,6 +101,57 @@ class Options(unittest.TestCase):
             matches.option_settings({"Hash": 16, "History": True, "Killers": False}),
             ["option.Hash=16", "option.History=true", "option.Killers=false"],
         )
+
+
+class RootOrders(unittest.TestCase):
+    FIRST = [30, 10, -40, -200, 0, 25]
+    SECOND = [20, 35, -45, -180, -160, 25]
+
+    def order(self, priorities):
+        return sorted(range(len(priorities)), key=lambda index: -priorities[index])
+
+    def test_interference_equals_the_complex_formula(self):
+        phases = [0, 0.3, 1, 2, math.pi, 5]
+        real = root_orders.interference(self.FIRST, self.SECOND, 100, phases)
+        first = root_orders.softmax(self.FIRST, 100)
+        second = root_orders.softmax(self.SECOND, 100)
+        self.assertAlmostEqual(sum(first), 1)
+        for value, p, q, phase in zip(real, first, second, phases):
+            wave = math.sqrt(p) + math.sqrt(q) * cmath.exp(1j * phase)
+            self.assertAlmostEqual(value, abs(wave) ** 2, places=12)
+
+    def test_equal_scores_that_oppose_cancel_out(self):
+        weights = root_orders.interference([0, 0], [0, 0], 100, [0, math.pi])
+        self.assertAlmostEqual(weights[0], 2)
+        self.assertAlmostEqual(weights[1], 0)
+
+    def test_divergence_moves_a_move_in_opposite_directions(self):
+        # Moves 0 and 1 have the same last score, but only move 1 changed.
+        first, second = [0, -100, -300], [0, 0, -300]
+        settings = {"temperature": 1000, "delta": 150, "relative": False}
+        self.assertEqual(self.order(root_orders.qis(first, second, **settings))[0], 0)
+        reversed_order = self.order(root_orders.qis_reversed(first, second, **settings))
+        self.assertEqual(reversed_order[0], 1)
+        self.assertEqual(root_orders.divergences([10, 0], [40, 90], False), [30, 90])
+        self.assertEqual(root_orders.divergences([10, 0], [40, 90], True), [50, 10])
+
+    def test_one_softmax_or_the_floor_eps_never_change_the_order(self):
+        by_score = self.order(self.SECOND)
+        self.assertEqual(self.order(root_orders.softmax(self.SECOND, 100)), by_score)
+        weights = root_orders.qis(self.FIRST, self.SECOND, 100, 150, False)
+        mixed = [0.95 * weight / sum(weights) + 0.05 / 6 for weight in weights]
+        self.assertEqual(self.order(mixed), self.order(weights))
+
+    def test_rank_keeps_the_first_move_and_breaks_ties_by_the_current_order(self):
+        position = {
+            "moves": ["a", "b", "c", "d"],
+            "scores": [[0, 0], [5, 5], [5, 5], [90, 90]],
+            "best": "c",
+        }
+        self.assertEqual(root_orders.rank(position, "last score", {"first": 2}), 4)
+        self.assertEqual(root_orders.rank(position, "current", {"first": 2}), 3)
+        position["best"] = "a"
+        self.assertEqual(root_orders.rank(position, "last score", {"first": 2}), 1)
 
 
 class Replaying(unittest.TestCase):
