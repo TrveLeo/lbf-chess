@@ -62,6 +62,39 @@ Três verificações, nesta ordem:
 
 Se a primeira ou a terceira falhar, há um defeito: corrigimos e repetimos. Se a segunda falhar, a rede conta como reprovada, sem partidas.
 
+### Primeira geração
+
+Escrito depois do treino e antes do teste de força.
+
+**Dados.** As 140.000 partidas levaram 8,2 horas e deram 10.046.478 posições; 501.868 delas são das partidas separadas. As brancas venceram 41% das partidas, as pretas 33%, e 26% empataram.
+
+**Escolha do treino.** Seis combinações, comparadas pelo erro nas partidas separadas. "Volta" é uma passada por todas as posições de treino.
+
+| Taxa de aprendizado | Voltas | Erro |
+|---|---|---|
+| 0,0005 | 16 | 0,01429 |
+| 0,001 | 8 | 0,01425 |
+| **0,001** | **16** | **0,01422** |
+| 0,001 | 32 | 0,01430 |
+| 0,002 | 16 | 0,01424 |
+| 0,004 | 16 | 0,01437 |
+
+As diferenças são pequenas: a escolha pesa pouco. A taxa cai ao longo do treino até 1% do valor inicial. Para repetir:
+
+```
+cargo run --release --example train -- matches/nnue-dados-1 matches/nnue-geracao-1 16 0.001 1
+```
+
+**Verificações:**
+
+1. **Mesma nota: passou, a menos do arredondamento.** A engine usa números inteiros. A nota dela difere da nota do treino em 0,017 peão, em média, e no máximo em 0,065. O erro nas partidas separadas não muda.
+2. **Prevê melhor: passou.** O erro da rede é 0,01422, contra 0,01693 da avaliação atual: 16% menor. A diferença é de 0,00271 (intervalo de 95%: 0,00255 a 0,00287). A avaliação atual teve a própria conversão ajustada, para a comparação ser justa.
+3. **Sem defeito: passou.** Em 200 partidas rápidas, nenhuma terminou por travamento, lance ilegal ou tempo.
+
+A matemática do treino também foi conferida: os gradientes batem com a medida direta, e o PyTorch chega aos mesmos erros a partir dos mesmos pesos iniciais.
+
+**Custo.** Em 100 posições de meio de jogo, a engine com a rede visita 21% menos posições por segundo, mais que os 13% previstos no protótipo.
+
 ## Regra de decisão
 
 Teste SPRT contra a versão anterior, com o mesmo tempo para os dois lados: 0 contra +10 Elo, 5% de risco de erro para cada lado, limite de 10.000 partidas, 5 segundos por lado mais 0,05 por lance.
