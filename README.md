@@ -6,13 +6,21 @@
 
 Engine de xadrez de código aberto, escrita do zero em Rust. Serve de laboratório: testamos uma técnica por vez, medimos o efeito em partidas e publicamos o resultado, seja positivo, negativo ou inconclusivo.
 
-**Situação:** versão 1.1, a primeira com uma técnica aprovada nos experimentos. Ela ganhou [+116 Elo (79 a 155)](experiments/history/) da 1.0, a engine-base que serve de referência.
+**Situação:** versão 1.2. A 1.0 é a engine-base que serve de referência, e cada versão seguinte recebe uma técnica aprovada nos experimentos:
+
+| Versão | Técnica | Ganho sobre a anterior (intervalo de 95%) |
+|---|---|---|
+| 1.1 | [History](experiments/history/) | +116 Elo (79 a 155) |
+| 1.2 | [LMR](experiments/lmr/) | +92 Elo (60 a 126) |
+
+O que a engine tem:
 
 - Busca Alpha-Beta com aprofundamento iterativo e quiescência.
 - Capturas promissoras primeiro e tabela de transposição.
-- History: entre os lances que não são capturas, tenta antes os que mais funcionaram naquela busca. Novidade da 1.1.
+- History: entre os lances que não são capturas, tenta antes os que mais funcionaram naquela busca.
+- LMR: olha menos longe nos lances que parecem ruins e repete a busca completa se algum surpreender.
 - Avaliação por material e posição das peças, com valores escolhidos à mão.
-- Controle de tempo e protocolo UCI. Opções: `Hash`, em megabytes; `History`, ligada; e `Killers`, uma técnica testada que não entrou na versão, desligada. Com `History` e `Killers` desligadas, a engine joga como a 1.0.
+- Controle de tempo e protocolo UCI. Opções: `Hash`, em megabytes; `History` e `LMR`, ligadas; e `Killers`, uma técnica testada que não entrou na versão, desligada. Sem `LMR`, a engine joga como a 1.1; sem `LMR` e sem `History`, como a 1.0.
 
 Com o [Rust](https://rustup.rs) instalado:
 
@@ -38,13 +46,21 @@ Licença: [MIT](LICENSE).
 
 An open-source chess engine written from scratch in Rust. It is a lab: we test one technique at a time, measure its effect in games and publish the result, whether positive, negative or inconclusive.
 
-**Status:** version 1.1, the first with a technique that passed its experiment. It gained [+116 Elo (79 to 155)](experiments/history/) over 1.0, the baseline that experiments are measured against.
+**Status:** version 1.2. Version 1.0 is the baseline, and each later version adds a technique that passed its experiment:
+
+| Version | Technique | Gain over the previous one (95% interval) |
+|---|---|---|
+| 1.1 | [History](experiments/history/) | +116 Elo (79 to 155) |
+| 1.2 | [LMR](experiments/lmr/) | +92 Elo (60 to 126) |
+
+What the engine has:
 
 - Alpha-beta search with iterative deepening and quiescence.
 - Promising captures first and a transposition table.
-- History: among moves that are not captures, try first those that worked most often in that search. New in 1.1.
+- History: among moves that are not captures, try first those that worked most often in that search.
+- LMR (late move reductions): look less far ahead after moves that seem bad, and repeat the full search if one surprises.
 - Evaluation by material and piece placement, with values chosen by hand.
-- Time control and the UCI protocol. Options: `Hash`, in megabytes; `History`, on; and `Killers`, a tested technique that did not make it into the version, off. With `History` and `Killers` off, the engine plays like 1.0.
+- Time control and the UCI protocol. Options: `Hash`, in megabytes; `History` and `LMR`, on; and `Killers`, a tested technique that did not make it into the version, off. Without `LMR`, the engine plays like 1.1; without `LMR` and `History`, like 1.0.
 
 With [Rust](https://rustup.rs) installed:
 
