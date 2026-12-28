@@ -15,6 +15,10 @@ collection, the charts show the statistics that selfplay writes for each batch.
 While examples/train.rs trains a network, there is no game to show, and the
 window has the errors of each pass.
 
+With --review ENGINE, a strong engine and the two players judge every move, as in
+tools/review.py. The next game is reviewed while the current one is shown, on
+the same CPUs as the window.
+
 Needs PyGObject with GTK 3. Window text is in Portuguese.
 """
 
@@ -23,6 +27,7 @@ import math
 import os
 import pathlib
 import re
+import shutil
 import time
 
 import gi
@@ -32,6 +37,7 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import Gdk, GLib, Gtk
 
 import collection
+import live_review
 import matches
 import replay
 
@@ -54,6 +60,20 @@ SPEEDS = [None, 0.25, 0.5, 1, 2, 4]
 END_PAUSE = 4
 REFRESH = 2  # Seconds between looks at the match log.
 TAIL = 60_000  # Bytes; a game takes a few thousand.
+# The panel under the board, with --review.
+PANEL = 5 * LINE + 10
+LABELS = {
+    "brilliant": ("!!", "Brilhante", (0.06, 0.54, 0.50)),
+    "great": ("!", "Excelente", (0.18, 0.44, 0.71)),
+    "best": ("★", "Melhor", (0.25, 0.49, 0.13)),
+    "excellent": ("✓✓", "Ótimo", (0.30, 0.49, 0.20)),
+    "good": ("✓", "Bom", (0.37, 0.48, 0.33)),
+    "book": ("≡", "Abertura", (0.49, 0.40, 0.31)),
+    "forced": ("→", "Único possível", (0.42, 0.42, 0.40)),
+    "inaccuracy": ("?!", "Imprecisão", (0.60, 0.42, 0.0)),
+    "mistake": ("?", "Erro", (0.72, 0.33, 0.10)),
+    "blunder": ("??", "Capivarada", (0.75, 0.18, 0.18)),
+}
 STOPPED = 60  # Seconds without a new game that mean the collection stopped.
 
 
@@ -154,7 +174,7 @@ def round_step(span, count):
 
 
 class Window(Gtk.Window):
-    def __init__(self, match):
+    def __init__(self, match, reviewer=None):
         super().__init__(title="LBF Chess: partidas")
         self.match = match
         self.shown = None
@@ -165,10 +185,11 @@ class Window(Gtk.Window):
         self.history, self.evidence, self.new_engine = [], [], ""
         self.collection, self.progress_size = None, None
         self.training = []
+        self.reviewer, self.review = reviewer, None
         self.speed, self.paused, self.timer = 2, False, None
         self.set_resizable(False)
         self.area = Gtk.DrawingArea()
-        self.area.set_size_request(WIDTH, HEIGHT)
+        self.area.set_size_request(WIDTH, HEIGHT + (PANEL if reviewer else 0))
         self.area.connect("draw", self.draw)
         self.add(self.area)
         self.connect("destroy", Gtk.main_quit)
@@ -212,10 +233,11 @@ class Window(Gtk.Window):
             self.training = list(collection.json_lines(text))
             return False
         self.refresh()
-        found = latest_game(path)
+        found, reviewed = self.next_game(path)
         if found is None or found[1] == self.shown:
             return False
         self.tags, self.shown = found
+        self.review = reviewed
         self.place = self.find_place()
         self.start = replay.start(self.shown)[0]
         try:
@@ -224,6 +246,15 @@ class Window(Gtk.Window):
             self.steps = []
         self.index = -1
         return bool(self.steps)
+
+    def next_game(self, path):
+        """The game to show and its review, if there is to be one."""
+        # Collections have too many games, and no opponents to compare.
+        if not self.reviewer or (path.parent / "progress.jsonl").exists():
+            return latest_game(path), None
+        taken = self.reviewer.take(path)
+        self.reviewer.prepare(path)
+        return taken or (None, None)
 
     @property
     def collecting(self):
@@ -288,9 +319,17 @@ class Window(Gtk.Window):
         step = self.steps[self.index] if 0 <= self.index < len(self.steps) else None
         board = step.board if step else self.start
         self.draw_board(context, board, step.squares if step else ())
-        # Opening moves have no score; the bar keeps the last one known.
-        scores = [s.score for s in self.steps[: self.index + 1] if s.score is not None]
-        self.draw_bar(context, scores[-1] if scores else 0)
+        if self.review:
+            self.draw_review(context, step)
+        else:
+            # Opening moves have no score; the bar keeps the last one known.
+            scores = [s.score for s in self.steps[: self.index + 1] if s.score is not None]
+            score = scores[-1] if scores else 0
+            label = ("+" if score > 0 else "−") + "M" if math.isinf(score) else number(score)
+            self.draw_bar(context, replay.white_share(score), label)
+            if self.reviewer and not self.collecting:
+                text = self.reviewer.error or "Analisando a primeira partida..."
+                self.text(context, text, LEFT, HEIGHT + 14, FAINT)
         if self.collecting:
             self.draw_collection(context)
         else:
@@ -651,8 +690,65 @@ class Window(Gtk.Window):
             x = min(max(x, CHART_LEFT), CHART_LEFT + CHART_WIDTH - size)
             self.text(context, label, x, top + height + 16, FAINT)
 
-    def draw_bar(self, context, score):
-        share = replay.white_share(score)
+    def draw_review(self, context, step):
+        """The bar, the mark on the board and what each engine thinks."""
+        views = [self.review, *self.review["also"]]
+        if step is None:
+            share, label = self.review["startShare"], self.review["startScore"]
+        else:
+            move = self.review["moves"][self.index]
+            share, label = move["share"], move["score"]
+        self.draw_bar(context, share / 100, label)
+
+        top = HEIGHT + 14
+        self.text(context, "Este lance, segundo cada engine", LEFT, top, INK)
+        for row, view in enumerate(views, 1):
+            y = top + row * LINE
+            self.text(context, view["name"][:22], LEFT, y, FAINT)
+            if step is None:
+                continue
+            opinion = view["moves"][self.index]
+            self.mark(context, opinion["label"], LEFT + 168, y - 4, 10)
+            self.text(context, LABELS[opinion["label"]][1], LEFT + 186, y, INK)
+            self.text(context, opinion["score"], LEFT + 340, y, INK, True)
+            if opinion["best"]:
+                self.text(context, f"melhor: {opinion['line'][0]}", LEFT + 356, y, FAINT)
+        if step:
+            x = LEFT + (step.squares[1] % 8 + 1) * CELL - 7
+            y = TOP + (7 - step.squares[1] // 8) * CELL + 7
+            self.mark(context, move["label"], min(x, LEFT + BOARD - 8), max(y, TOP + 8), 14)
+
+        columns = CHART_LEFT + CHART_WIDTH - 90, CHART_LEFT + CHART_WIDTH
+        self.text(context, "Precisão na partida", CHART_LEFT, top, INK)
+        for x, title in zip(columns, ("Brancas", "Pretas")):
+            self.text(context, title, x, top, FAINT, True)
+        for row, view in enumerate(views, 1):
+            y = top + row * LINE
+            self.text(context, view["name"][:30], CHART_LEFT, y, FAINT)
+            for x, side in zip(columns, ("white", "black")):
+                value = view["accuracy"][side]
+                text = "–" if value is None else f"{value:.1f}%".replace(".", ",")
+                self.text(context, text, x, y, INK, True)
+
+    def mark(self, context, label, x, y, radius):
+        sign, _, color = LABELS[label]
+        context.new_path()
+        context.arc(x, y, radius, 0, 2 * math.pi)
+        context.set_source_rgb(*color)
+        context.fill_preserve()
+        context.set_source_rgb(1, 1, 1)
+        context.set_line_width(1.5 if radius > 10 else 0)
+        context.stroke()
+        context.select_font_face("DejaVu Sans")
+        context.set_font_size(radius * (0.85 if len(sign) > 1 else 1.1))
+        box = context.text_extents(sign)
+        context.move_to(
+            x - box.width / 2 - box.x_bearing, y - box.height / 2 - box.y_bearing
+        )
+        context.show_text(sign)
+        context.new_path()
+
+    def draw_bar(self, context, share, label):
         context.set_source_rgb(0.25, 0.25, 0.25)
         context.rectangle(MARGIN, TOP, BAR, BOARD)
         context.fill()
@@ -662,7 +758,6 @@ class Window(Gtk.Window):
         context.set_source_rgb(0.85, 0.35, 0.25)
         context.rectangle(MARGIN, TOP + BOARD / 2 - 0.5, BAR, 1)
         context.fill()
-        label = ("+" if score > 0 else "−") + "M" if math.isinf(score) else number(score)
         self.text(context, label, MARGIN - 6, TOP + BOARD + 18, INK)
 
     @staticmethod
@@ -684,8 +779,18 @@ def main():
         nargs="?",
         help="folder to follow; by default, the latest one in matches/",
     )
+    parser.add_argument("--review", metavar="ENGINE", help="judge the moves with it")
+    parser.add_argument("--nodes", type=int, default=30_000, help="per position, to judge")
+    parser.add_argument("--workers", type=int, default=3, help="positions at a time")
+    args = parser.parse_args()
+    reviewer = None
+    if args.review:
+        engine = shutil.which(os.path.expanduser(args.review))
+        if engine is None:
+            parser.error(f"engine not found: {args.review}")
+        reviewer = live_review.Reviewer(engine, args.nodes, args.workers, latest_game)
     os.nice(19)  # The games always come first.
-    Window(parser.parse_args().match).show_all()
+    Window(args.match, reviewer).show_all()
     Gtk.main()
 
 

@@ -168,7 +168,7 @@ def read_moves(game):
 class Engine:
     """A UCI engine that looks at one position at a time."""
 
-    def __init__(self, path, nodes, cpus=None):
+    def __init__(self, path, nodes, cpus=None, options=()):
         command = ["taskset", "-c", cpus] if cpus else []
         self.process = subprocess.Popen(
             [*command, path], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True
@@ -178,7 +178,7 @@ class Engine:
         for line in self.until("uciok"):
             if line.startswith("id name "):
                 self.name = short(line.removeprefix("id name ").strip())
-        for option, value in (("Threads", 1), ("Hash", 16), ("MultiPV", 2)):
+        for option, value in (*options, ("Threads", 1), ("Hash", 16), ("MultiPV", 2)):
             self.send(f"setoption name {option} value {value}")
 
     def send(self, text):
@@ -232,14 +232,15 @@ def read_choices(lines, white):
     return [found[place] for place in sorted(found)]
 
 
-def analyse(game, path, nodes, workers, cpus=None):
+def analyse(game, path, nodes, workers, cpus=None, options=()):
     """What the engine says of each position, from the first to the last."""
     moves = read_moves(game)
     fen = re.search(r'(?m)^\[FEN "(.*)"\]', game)
     start = f"fen {fen[1]}" if fen else "startpos"
     first = replay.start(game)[1]
     played = [move.uci for move in moves]
-    engines = [Engine(path, nodes, cpus) for _ in range(min(workers, len(moves) + 1))]
+    count = min(workers, len(moves) + 1)
+    engines = [Engine(path, nodes, cpus, options) for _ in range(count)]
     try:
 
         def work(number):

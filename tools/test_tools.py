@@ -11,6 +11,7 @@ import unittest
 import unittest.mock
 
 import collection
+import live_review
 import matches
 import replay
 import review
@@ -245,6 +246,48 @@ class Reviewing(unittest.TestCase):
         page = review.page({"White": "</script><b>"}, data, "")
         self.assertEqual(page.count("</script>"), 1)
         self.assertNotIn("<b>", page.split("<main>")[0])
+
+
+class ReviewingInTheBackground(unittest.TestCase):
+    GAME = '[Event "?"]\n[Result "*"]\n\n1. e4 e5 *\n'
+
+    def analyse(self, game, path, nodes, workers, cpus=None, options=()):
+        self.asked.append((path, options))
+        lines = (["e2e4"], ["e7e5"], ["g1f3"])
+        return [[review.Choice(0.0, None, line)] * 2 for line in lines], "Judge"
+
+    def test_the_players_judge_too_with_their_options(self):
+        self.asked = []
+        with tempfile.TemporaryDirectory() as name:
+            folder = pathlib.Path(name)
+            self.assertEqual(live_review.players(folder), [])
+            engines = [
+                {"name": "New", "cmd": "/new", "options": [["LoneKing", "true"]]},
+                {"name": "Judge 1 by its authors", "cmd": "/judge", "options": []},
+            ]
+            (folder / "config.json").write_text(json.dumps({"engines": engines}))
+            found = [({"White": "New"}, self.GAME)]
+            reviewer = live_review.Reviewer("/judge", 9, 1, lambda path: found[0])
+            path = folder / "games.pgn"
+            with unittest.mock.patch.object(review, "analyse", self.analyse):
+                self.assertIsNone(reviewer.take(path))
+                reviewer.prepare(path)
+                reviewer.thread.join()
+                (tags, text), data = reviewer.take(path)
+                # The judge plays in this match, and is not asked twice.
+                self.assertEqual(self.asked, [("/judge", ()), ("/new", [("LoneKing", "true")])])
+                self.assertEqual([view["name"] for view in data["also"]], ["New"])
+                self.assertEqual((tags, text), found[0])
+                # The same game is not reviewed again.
+                reviewer.prepare(path)
+                reviewer.thread.join()
+                self.assertIsNone(reviewer.take(path))
+
+    def test_a_missing_engine_is_reported(self):
+        reviewer = live_review.Reviewer("/no/engine", 9, 1, lambda path: ({}, self.GAME))
+        reviewer.prepare(pathlib.Path("/no/match/games.pgn"))
+        reviewer.thread.join()
+        self.assertIn("/no/engine", reviewer.error)
 
 
 class ReviewingMatches(unittest.TestCase):
