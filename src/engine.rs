@@ -2,7 +2,7 @@
 
 use std::sync::atomic::AtomicBool;
 
-use crate::eval::PieceSquares;
+use crate::eval::{LoneKing, PieceSquares};
 use crate::game::Game;
 use crate::network::{Judge, Network};
 use crate::ordering::{CapturesFirst, Learning};
@@ -28,6 +28,8 @@ pub struct Techniques {
     /// Take a position that comes back for a draw at once, because the table
     /// can hide the third time.
     pub repetition: bool,
+    /// Judge the endings against a lone king by a rule that tells the way to mate.
+    pub lone_king: bool,
 }
 
 impl Default for Techniques {
@@ -43,7 +45,14 @@ impl Default for Techniques {
 }
 
 impl Techniques {
-    pub const NAMES: [&str; 5] = ["Killers", "History", "LMR", "NNUE", "Repetition"];
+    pub const NAMES: [&str; 6] = [
+        "Killers",
+        "History",
+        "LMR",
+        "NNUE",
+        "Repetition",
+        "LoneKing",
+    ];
 
     /// The baseline, version 1.0.0.
     pub const NONE: Techniques = Techniques {
@@ -52,6 +61,7 @@ impl Techniques {
         lmr: false,
         nnue: false,
         repetition: false,
+        lone_king: false,
     };
 
     /// The switch with this name, ignoring case.
@@ -62,6 +72,7 @@ impl Techniques {
             "lmr" => Some(&mut self.lmr),
             "nnue" => Some(&mut self.nnue),
             "repetition" => Some(&mut self.repetition),
+            "loneking" => Some(&mut self.lone_king),
             _ => None,
         }
     }
@@ -94,10 +105,11 @@ pub fn think(
     }
     macro_rules! run {
         ($ordering:expr) => {
-            if techniques.nnue {
-                run_with!(Judge::new(Network::current()), $ordering)
-            } else {
-                run_with!(PieceSquares, $ordering)
+            match (techniques.nnue, techniques.lone_king) {
+                (false, false) => run_with!(PieceSquares, $ordering),
+                (false, true) => run_with!(LoneKing(PieceSquares), $ordering),
+                (true, false) => run_with!(Judge::new(Network::current()), $ordering),
+                (true, true) => run_with!(LoneKing(Judge::new(Network::current())), $ordering),
             }
         };
     }
@@ -125,6 +137,32 @@ mod tests {
         assert!(techniques.switch("Hash").is_none());
         for name in Techniques::NAMES {
             assert!(techniques.switch(name).is_some(), "{name}");
+        }
+    }
+
+    /// Without the rule for a lone king, these end in a draw by the 50-move rule.
+    #[test]
+    fn mates_a_lone_king() {
+        for fen in [
+            "8/8/8/5R2/1k3K2/8/8/8 w - - 0 1",
+            "8/8/8/8/B7/8/k7/4B2K w - - 0 1",
+        ] {
+            let techniques = Techniques {
+                lone_king: true,
+                ..Techniques::default()
+            };
+            let mut game = Game::new(fen.parse().expect(fen));
+            let mut table = Table::new(DEFAULT_HASH);
+            let limits = Limits {
+                nodes: Some(20_000),
+                ..Limits::depth(MAX_DEPTH)
+            };
+            let stop = AtomicBool::new(false);
+            while game.status() == Status::Ongoing {
+                let report = think(&mut game, &limits, techniques, &mut table, &stop, |_| {});
+                game.play(report.best.expect("the game goes on"));
+            }
+            assert_eq!(game.status(), Status::Checkmate, "{fen}");
         }
     }
 

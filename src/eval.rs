@@ -178,6 +178,80 @@ impl Evaluator for PieceSquares {
     }
 }
 
+/// Judges the endings without pawns against a lone king by its own rule, and
+/// leaves the other positions to the evaluation inside.
+///
+/// In these endings the mate is often too far for the search to see, and an
+/// evaluation that finds all positions equally won does not tell which way to
+/// go. Here the score grows as the lone king is driven to the edge and the
+/// other king comes closer.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct LoneKing<E>(pub E);
+
+/// The score of an ending of this kind, for the side with the pieces.
+fn against_lone_king(position: &Position, strong: Color) -> i32 {
+    let count = |kind| position.pieces(strong, kind).count() as i32;
+    let color_of = |square: Square| (square.file() + square.rank()) % 2;
+    let bishops = position.pieces(strong, PieceKind::Bishop);
+    let bishops_on = |color| bishops.into_iter().any(|square| color_of(square) == color);
+    let (dark, light) = (bishops_on(0), bishops_on(1));
+    let knights = count(PieceKind::Knight);
+    let heavy = count(PieceKind::Queen) + count(PieceKind::Rook) > 0;
+    let mates = heavy || dark && light || (dark || light) && knights > 0 || knights > 2;
+    if !mates {
+        return 0;
+    }
+
+    let king = position.king_square(strong.opposite());
+    let (file, rank) = (i32::from(king.file()), i32::from(king.rank()));
+    let driven = if heavy || dark && light || knights > 2 {
+        // 0 on the four center squares, 6 in the corners.
+        (3 - file).max(file - 4) + (3 - rank).max(rank - 4)
+    } else {
+        // Bishop and knight only mate in a corner of the bishop's color.
+        let (first, second) = if dark {
+            (file + rank, 14 - file - rank)
+        } else {
+            (7 - file + rank, 7 + file - rank)
+        };
+        7 - first.min(second)
+    };
+    let other = position.king_square(strong);
+    let apart = (file - i32::from(other.file())).abs() + (rank - i32::from(other.rank())).abs();
+    let material: i32 = VALUES
+        .iter()
+        .map(|&(kind, value)| value * count(kind))
+        .sum();
+    material + 20 * driven + 8 * (14 - apart)
+}
+
+impl<E: Evaluator> Evaluator for LoneKing<E> {
+    fn start(&mut self, position: &Position) {
+        self.0.start(position);
+    }
+
+    fn play(&mut self, position: &Position, mv: Move) {
+        self.0.play(position, mv);
+    }
+
+    fn take_back(&mut self) {
+        self.0.take_back();
+    }
+
+    fn evaluate(&mut self, position: &Position) -> i32 {
+        let us = position.side_to_move();
+        let alone = |color| position.colored(color).count() == 1;
+        if (alone(us) || alone(us.opposite())) && position.kind(PieceKind::Pawn).is_empty() {
+            return if alone(us) {
+                -against_lone_king(position, us.opposite())
+            } else {
+                against_lone_king(position, us)
+            };
+        }
+        self.0.evaluate(position)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -245,6 +319,38 @@ mod tests {
         ] {
             assert!(score(better) > score(worse), "{better} over {worse}");
         }
+    }
+
+    #[test]
+    fn a_lone_king_is_worse_off_near_the_edge() {
+        let score = |fen: &str| LoneKing(Material).evaluate(&fen.parse().expect(fen));
+        for (better, worse) in [
+            // The lone king in the corner, or in the center.
+            (
+                "k7/8/2K5/8/8/8/8/7R w - - 0 1",
+                "8/8/8/3k4/8/3K4/8/7R w - - 0 1",
+            ),
+            // The other king near, or far.
+            (
+                "k7/8/1K6/8/8/8/8/7R w - - 0 1",
+                "k7/8/8/8/8/8/8/6KR w - - 0 1",
+            ),
+            // A light-squared bishop needs a light corner.
+            (
+                "k7/8/2K5/8/8/8/8/5BN1 w - - 0 1",
+                "7k/8/5K2/8/8/8/8/5BN1 w - - 0 1",
+            ),
+        ] {
+            assert!(score(better) > score(worse), "{better} over {worse}");
+            assert_eq!(score(better), score(&mirrored(better)), "{better}");
+            let turned = better.replace(" w ", " b ");
+            assert_eq!(score(better), -score(&turned), "{better}");
+        }
+        // Two knights, or bishops of one color, cannot force a mate.
+        assert_eq!(score("k7/8/2K5/8/8/8/8/5NN1 w - - 0 1"), 0);
+        assert_eq!(score("k7/8/2K5/8/8/8/6B1/5B2 w - - 0 1"), 0);
+        // With pawns, the evaluation inside decides.
+        assert_eq!(score("k7/8/2K5/8/8/8/6P1/7R w - - 0 1"), 600);
     }
 
     #[test]
