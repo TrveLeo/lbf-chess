@@ -5,6 +5,7 @@ import dataclasses
 import hashlib
 import pathlib
 import platform
+import re
 import shutil
 import subprocess
 
@@ -81,6 +82,14 @@ def command(fastchess, engines, rounds, seed, openings, games_file, cpus=None, s
         # The default model measures another kind of Elo.
         line += ["-sprt", *(f"{k}={v}" for k, v in sprt.items()), "model=logistic"]
     return line
+
+
+def elo_history(log):
+    """Games played, Elo and 95% margin in each summary of a fastchess log."""
+    # The first summaries may say "nan" or "inf"; those are left out.
+    summary = r"^Elo: (-?[\d.]+) \+/- ([\d.]+),.*\n.*\nGames: (\d+),"
+    found = re.findall(summary, log, re.MULTILINE)
+    return [(int(games), float(elo), float(margin)) for elo, margin, games in found]
 
 
 def play(line, folder):

@@ -6,7 +6,8 @@ Example:
 
 fastchess records each game when it ends, so this replays the latest finished
 one and then moves on to the next. The bar shows the scores the engines gave
-while playing: nothing is calculated again and the match is not disturbed.
+while playing, and the chart shows the summaries that fastchess writes every few
+games: nothing is calculated again and the match is not disturbed.
 
 Needs PyGObject with GTK 3. Window text is in Portuguese.
 """
@@ -23,19 +24,25 @@ gi.require_version("Gdk", "3.0")
 gi.require_version("Gtk", "3.0")
 from gi.repository import Gdk, GLib, Gtk
 
+import matches
 import replay
 
-MATCHES = pathlib.Path(__file__).resolve().parent.parent / "matches"
+MATCHES = matches.ROOT / "matches"
 CELL, BAR, MARGIN, LINE = 60, 22, 14, 24
 BOARD = 8 * CELL
 LEFT, TOP = 2 * MARGIN + BAR, MARGIN + LINE
-WIDTH, HEIGHT = LEFT + BOARD + MARGIN, TOP + BOARD + 5 * LINE + MARGIN
+# The chart goes to the right of the board; its left margin holds the scale.
+CHART_LEFT, CHART_WIDTH = LEFT + BOARD + 70, 400
+WIDTH = CHART_LEFT + CHART_WIDTH + 2 * MARGIN
+HEIGHT = TOP + BOARD + 5 * LINE + MARGIN
 LIGHT, DARK, RECENT = (0.93, 0.93, 0.87), (0.46, 0.58, 0.36), (0.96, 0.86, 0.35)
 PAPER, INK, FAINT = (0.13, 0.13, 0.13), (0.95, 0.95, 0.95), (0.65, 0.65, 0.65)
+ELO, ELO_BAND = (0.20, 0.55, 0.93), (0.14, 0.25, 0.37)
 PIECES = dict(zip("kqrbnp", "♚♛♜♝♞♟"))
 # Seconds per move. None plays each move in the time it really took.
 SPEEDS = [None, 0.25, 0.5, 1, 2, 4]
 END_PAUSE = 4
+REFRESH = 2  # Seconds between looks at the match log.
 TAIL = 60_000  # Bytes; a game takes a few thousand.
 
 
@@ -86,13 +93,13 @@ def place_in_pair(folder, tags):
 
 
 def number(value, places=1):
-    return f"{value:+.{places}f}".replace(".", ",")
+    return f"{value:+.{places}f}".replace(".", ",").replace("-", "−")
 
 
 def standing(folder):
     """How the match is going, from the last summary in the log."""
     log = tail(folder / "fastchess.log") if (folder / "fastchess.log").exists() else ""
-    elo = re.findall(r"Elo: (-?[\d.]+) \+/- ([\d.]+)", log)
+    elo = matches.elo_history(log)
     games = re.findall(r"Games: (\d+), Wins: (\d+), Losses: (\d+), Draws: (\d+)", log)
     names = re.findall(r"Results of (.+) vs (.+) \(", log)
     ratio = re.findall(r"LLR: (-?[\d.]+) .*?\((-?[\d.]+), (-?[\d.]+)\)", log)
@@ -100,12 +107,20 @@ def standing(folder):
         return "Aguardando o primeiro resumo", ""
     total, wins, losses, draws = games[-1]
     first = f"{names[-1][0]}: {wins} V, {draws} E, {losses} D em {total} partidas"
-    value, margin = map(float, elo[-1])
+    _, value, margin = elo[-1]
     second = f"Elo {number(value, 0)} ± {margin:.0f}"
     if ratio:
         now, low, high = map(float, ratio[-1])
         second += f" · evidência {number(now)} (termina em {number(low)} ou {number(high)})"
     return first, second
+
+
+def round_step(span, count):
+    """A round distance between the marks of a scale with about `count` marks."""
+    rough = max(span, 1) / count
+    power = 10 ** math.floor(math.log10(rough))
+    step = next(power * n for n in (1, 2, 5, 10) if power * n >= rough)
+    return max(int(step), 1)
 
 
 class Window(Gtk.Window):
@@ -115,6 +130,8 @@ class Window(Gtk.Window):
         self.shown = None
         self.tags, self.steps, self.index = {}, [], -1
         self.status, self.place = ("", ""), ("", "")
+        self.folder, self.log_size = None, None
+        self.history, self.new_engine = [], ""
         self.speed, self.paused, self.timer = 2, False, None
         self.set_resizable(False)
         self.area = Gtk.DrawingArea()
@@ -124,18 +141,32 @@ class Window(Gtk.Window):
         self.connect("destroy", Gtk.main_quit)
         self.connect("key-press-event", self.key)
         self.advance()
+        GLib.timeout_add_seconds(REFRESH, self.refresh)
+
+    def refresh(self):
+        """Reads the match log again if it grew, whatever game is on screen."""
+        log = self.folder / "fastchess.log" if self.folder else None
+        if log and log.exists() and self.log_size != (log, log.stat().st_size):
+            self.log_size = (log, log.stat().st_size)
+            text = log.read_text(errors="ignore")
+            self.history = matches.elo_history(text)
+            names = re.findall(r"Results of (.+) vs .+ \(", text)
+            self.new_engine = names[-1] if names else ""
+            self.status = standing(self.folder)
+            self.area.queue_draw()
+        return True
 
     def load(self):
         """Opens the latest game if it is not the one just shown."""
         path = self.match / "games.pgn" if self.match else current_match()
         if path is None or not path.exists():
             return False
-        self.status = standing(path.parent)
+        self.folder = path.parent
+        self.refresh()
         found = latest_game(path)
         if found is None or found[1] == self.shown:
             return False
         self.tags, self.shown = found
-        self.folder = path.parent
         self.place = place_in_pair(self.folder, self.tags)
         try:
             self.steps = replay.steps(self.shown)
@@ -198,6 +229,7 @@ class Window(Gtk.Window):
         # Opening moves have no score; the bar keeps the last one known.
         scores = [s.score for s in self.steps[: self.index + 1] if s.score is not None]
         self.draw_bar(context, scores[-1] if scores else 0)
+        self.draw_chart(context)
 
         def line(row, text, color=FAINT, right=None):
             y = TOP - 9 if row < 0 else TOP + BOARD + 18 + row * LINE
@@ -243,6 +275,80 @@ class Window(Gtk.Window):
             context.set_source_rgb(*((0.12, 0.12, 0.12) if white else (0.85, 0.85, 0.85)))
             context.set_line_width(1.4 if white else 0.6)
             context.stroke()
+
+    def draw_chart(self, context):
+        """How the estimated Elo changed during the match, like elo.png."""
+        self.text(context, "Diferença de força estimada (Elo)", CHART_LEFT, TOP - 9, INK)
+        rows = self.history
+        if len(rows) < 2:
+            text = "O gráfico começa depois de dois resumos."
+            self.text(context, text, CHART_LEFT, TOP + 18, FAINT)
+            return
+        last, value, margin = rows[-1]
+        now = f"{number(value, 0)} ± {margin:.0f}"
+        self.text(context, now, CHART_LEFT + CHART_WIDTH, TOP - 9, INK, True)
+        # Early estimates swing too much to fit in the chart.
+        settled = [row for row in rows if row[0] >= last * 0.1]
+        low = min(0, *(value - margin for _, value, margin in settled))
+        high = max(0, *(value + margin for _, value, margin in settled))
+        space = 0.08 * (high - low)
+        low, high = low - space, high + space
+
+        def across(games):
+            return CHART_LEFT + CHART_WIDTH * games / last
+
+        def down(elo):
+            return TOP + BOARD * (high - elo) / (high - low)
+
+        step = round_step(high - low, 7)
+        marks = range(math.ceil(low / step) * step, math.floor(high) + 1, step)
+        for mark in marks:
+            label = "0" if mark == 0 else number(mark, 0)
+            self.text(context, label, CHART_LEFT - 8, down(mark) + 4, FAINT, True)
+        step = round_step(last, 4)
+        for mark in range(0, last + 1, step):
+            label = f"{mark:,}".replace(",", ".")
+            end = mark == last
+            x = across(mark) + (4 if end else 4 * len(label) if mark else 0)
+            self.text(context, label, x, TOP + BOARD + 18, FAINT, mark > 0)
+        self.text(context, "Partidas", CHART_LEFT, TOP + BOARD + 18 + LINE, FAINT)
+
+        context.save()
+        context.rectangle(CHART_LEFT, TOP, CHART_WIDTH, BOARD)
+        context.clip()
+        for games, value, margin in rows:
+            context.line_to(across(games), down(value + margin))
+        for games, value, margin in reversed(rows):
+            context.line_to(across(games), down(value - margin))
+        context.close_path()
+        context.set_source_rgb(*ELO_BAND)
+        context.fill()
+        context.set_source_rgba(1, 1, 1, 0.1)
+        for mark in marks:
+            context.rectangle(CHART_LEFT, round(down(mark)), CHART_WIDTH, 1)
+            context.fill()
+        context.set_source_rgb(*FAINT)
+        context.set_line_width(1)
+        context.set_dash([4, 3])
+        context.move_to(CHART_LEFT, down(0))
+        context.line_to(CHART_LEFT + CHART_WIDTH, down(0))
+        context.stroke()
+        context.set_dash([])
+        context.set_source_rgb(*ELO)
+        context.set_line_width(2)
+        for games, value, _ in rows:
+            context.line_to(across(games), down(value))
+        context.stroke()
+        context.restore()
+
+        notes = [
+            "Linha: estimativa. Faixa: margem de 95%.",
+            "Tracejado: forças iguais.",
+            f"Acima de 0: {self.new_engine} na frente.",
+        ]
+        for row, note in enumerate(notes, 2):
+            y = TOP + BOARD + 18 + row * LINE
+            self.text(context, note, CHART_LEFT, y, FAINT)
 
     def draw_bar(self, context, score):
         share = replay.white_share(score)

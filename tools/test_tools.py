@@ -83,6 +83,15 @@ class Reading(unittest.TestCase):
         self.assertEqual(results.problems, {"time forfeit": 1})
 
 
+    def test_elo_history_skips_summaries_without_a_number(self):
+        log = ""
+        for elo, games in (("inf +/- nan", 20), ("-3.50 +/- 41.20", 40), ("8.00 +/- 30.00", 60)):
+            log += f"Results of New vs Old (5+0.05, 16MB):\nElo: {elo}, nElo: 1.00 +/- 2.00\n"
+            log += f"LOS: 50.00 %, DrawRatio: 30.00 %\nGames: {games}, Wins: 1, Losses: 1\n"
+            log += "Started game 9 of 60 (New vs Old)\n"
+        self.assertEqual(matches.elo_history(log), [(40, -3.5, 41.2), (60, 8.0, 30.0)])
+
+
 class Options(unittest.TestCase):
     def test_booleans_are_written_as_uci_expects(self):
         self.assertEqual(
