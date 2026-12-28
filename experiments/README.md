@@ -10,6 +10,7 @@ Cada pasta guarda um experimento: a pergunta, a configuração e o resultado, se
 | [history](history/) | Vale lembrar quais lances costumam funcionar? | Sim: +116 Elo (79 a 155) em 280 partidas |
 | [killers-e-history](killers-e-history/) | Juntos são melhores que separados? | Superam a base: +77 Elo (48 a 106) em 360 partidas. Contra o history sozinho, não houve o ganho procurado: linha abaixo |
 | [killers-e-history-decisao](killers-e-history-decisao/) | Vale somar killer moves ao history? | Não: +1 Elo (−6 a +8) em 5.119 partidas. A versão 1.1 recebe só o history |
+| [lmr](lmr/) | Pensar menos nos lances que parecem ruins ajuda? | Em andamento |
 
 ## Como funciona
 
