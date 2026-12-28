@@ -32,7 +32,7 @@ use lbf_chess::table::Table;
 use lbf_chess::types::{Color, Move};
 
 const RANDOM_PLIES: usize = 8;
-const NODES_PER_MOVE: u64 = 20_000;
+const NODES_PER_MOVE: u64 = 5_000;
 /// Openings that already favor one side more than this are skipped.
 const MAX_IMBALANCE: i32 = 300;
 /// A side this far ahead for this many half-moves in a row wins the game.
