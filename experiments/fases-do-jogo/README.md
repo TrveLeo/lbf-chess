@@ -66,8 +66,53 @@ tools/run_match.py --new LBF --base STOCKFISH --games 10 --tc 60+0.6 --seed 1 --
 
 ## Resultado
 
-*A preencher depois das partidas.*
+| Confronto | Vitórias | Empates | Derrotas | Pontos da LBF |
+|---|---|---|---|---|
+| Aberturas conhecidas | 0 | 0 | 10 | 0 de 10 |
+| Finais equilibrados | 0 | 4 | 6 | 2 de 10 |
+| Finais com vantagem das brancas | 0 | 4 | 6 | 2 de 10 |
+
+Nenhuma partida terminou por travamento, lance ilegal ou tempo.
+
+**Aberturas.** Dez derrotas por mate. Entre os lances 14 e 26, o Stockfish já se via 3 peões à frente, em todos os estilos.
+
+**Finais equilibrados.**
+
+| Final | LBF de brancas | LBF de pretas |
+|---|---|---|
+| Torres | Empate | Empate |
+| Damas | Empate | Empate |
+| Cavalos | Derrota | Derrota |
+| Bispos de cores opostas | Derrota | Derrota |
+| Bispo contra cavalo | Derrota | Derrota |
+
+**Finais com vantagem das brancas.**
+
+| Final | LBF de brancas | LBF de pretas |
+|---|---|---|
+| Bispos de cores opostas, dois peões a mais | Empate | Derrota |
+| Torre e bispo contra torre e cavalo | Derrota | Derrota |
+| Cavalo contra bispo mau | Empate | Derrota |
+| Damas, um peão a mais | Empate | Derrota |
+| Torres, um peão a mais | Empate | Derrota |
+
+## O que se vê
+
+- **A hipótese acertou em parte.** O Stockfish venceu todas as aberturas, e a LBF empatou 4 dos 10 finais equilibrados. Mas ela não ganhou nenhum final com vantagem, e esperávamos que ganhasse alguns.
+- **Com torres e damas, ela segura; com peças menores, não.** Foram 4 empates em 4 no primeiro caso e 6 derrotas em 6 no segundo.
+- **Ela deixa a vantagem escapar cedo.** Nos finais de damas e de cavalo contra bispo mau, o Stockfish já via empate poucos lances depois do começo, enquanto a LBF ainda se achava 1 peão melhor.
+
+### Um defeito encontrado: a repetição escondida
+
+No final de torres com um peão a mais, a LBF estava ganhando (+5 na conta do Stockfish) e deixou a posição se repetir três vezes. No lance 48, ela jogou 48.Kc6 e se dava +4,2, mas a resposta do adversário completava a terceira repetição, e a partida acabou empatada.
+
+A causa é a tabela de transposição, a memória de posições já analisadas. Ela guarda a nota da posição, mas não quantas vezes a posição já apareceu na partida. A engine leu a nota antiga e não viu o empate. Na mesma situação com a memória vazia, ela escolhe 48.Kc7 e continua ganhando.
+
+O defeito custou meio ponto aqui e pode ter custado em outras partidas. Corrigir muda a engine, então será um passo à parte, com teste próprio.
 
 ## Limites
 
-*A preencher.*
+- São 10 partidas por confronto e só duas por posição. O quadro por tipo de final é uma pista, não uma conclusão.
+- As posições foram escolhidas à mão. Outras do mesmo tipo podem dar outro resultado.
+- As notas são do próprio Stockfish, com poucos segundos por posição.
+- O resultado não mede a diferença de Elo entre as duas.

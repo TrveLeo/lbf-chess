@@ -13,7 +13,7 @@ Cada pasta guarda um experimento: a pergunta, a configuração e o resultado, se
 | [lmr](lmr/) | Pensar menos nos lances que parecem ruins ajuda? | Sim: +92 Elo (60 a 126) em 365 partidas. A versão 1.2 recebe o LMR |
 | [qis](qis/) | Uma ordenação inspirada em física quântica ajuda? | Não: em 1.993 posições, não ordena melhor que a última nota de uma busca rasa, e as notas custam mais do que uma ordem perfeita economiza. Encerrado sem partidas |
 | [nnue](nnue/) | Uma rede neural pequena avalia melhor que as nossas tabelas? | Primeira rede: sim, +278 Elo (232 a 334) em 208 partidas. Em andamento: próximas gerações |
-| [fases-do-jogo](fases-do-jogo/) | Em que fase do jogo a LBF Chess mais perde para o Stockfish? | Em andamento |
+| [fases-do-jogo](fases-do-jogo/) | Em que fase do jogo a LBF Chess mais perde para o Stockfish? | Em todas: 0 de 10 pontos nas aberturas, 2 de 10 em finais iguais e 2 de 10 em finais com vantagem das brancas. Revelou um defeito com repetição de posições |
 
 ## Como funciona
 
