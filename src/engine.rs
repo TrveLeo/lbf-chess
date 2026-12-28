@@ -25,6 +25,9 @@ pub struct Techniques {
     pub lmr: bool,
     /// Judge positions with a neural network instead of piece-square tables.
     pub nnue: bool,
+    /// Take a position that comes back for a draw at once, because the table
+    /// can hide the third time.
+    pub repetition: bool,
 }
 
 impl Default for Techniques {
@@ -39,7 +42,7 @@ impl Default for Techniques {
 }
 
 impl Techniques {
-    pub const NAMES: [&str; 4] = ["Killers", "History", "LMR", "NNUE"];
+    pub const NAMES: [&str; 5] = ["Killers", "History", "LMR", "NNUE", "Repetition"];
 
     /// The baseline, version 1.0.0.
     pub const NONE: Techniques = Techniques {
@@ -47,6 +50,7 @@ impl Techniques {
         history: false,
         lmr: false,
         nnue: false,
+        repetition: false,
     };
 
     /// The switch with this name, ignoring case.
@@ -56,6 +60,7 @@ impl Techniques {
             "history" => Some(&mut self.history),
             "lmr" => Some(&mut self.lmr),
             "nnue" => Some(&mut self.nnue),
+            "repetition" => Some(&mut self.repetition),
             _ => None,
         }
     }
@@ -73,10 +78,16 @@ pub fn think(
     macro_rules! run_with {
         ($evaluator:expr, $ordering:expr) => {{
             let (evaluator, ordering) = (&mut $evaluator, &mut $ordering);
-            if techniques.lmr {
-                search::<true>(game, limits, evaluator, ordering, table, stop, on_step)
-            } else {
-                search::<false>(game, limits, evaluator, ordering, table, stop, on_step)
+            macro_rules! go {
+                ($lmr:literal, $repeat:literal) => {
+                    search::<$lmr, $repeat>(game, limits, evaluator, ordering, table, stop, on_step)
+                };
+            }
+            match (techniques.lmr, techniques.repetition) {
+                (false, false) => go!(false, false),
+                (false, true) => go!(false, true),
+                (true, false) => go!(true, false),
+                (true, true) => go!(true, true),
             }
         }};
     }
@@ -100,6 +111,8 @@ pub fn think(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::game::Status;
+    use crate::search::MAX_DEPTH;
 
     #[test]
     fn techniques_are_switched_by_name() {
@@ -112,5 +125,52 @@ mod tests {
         for name in Techniques::NAMES {
             assert!(techniques.switch(name).is_some(), "{name}");
         }
+    }
+
+    /// The end of a real game: White is winning, but each time the rook goes
+    /// back to a square, the table still says so and hides the draw.
+    #[test]
+    fn a_winning_side_does_not_repeat_the_position() {
+        let last_position = |techniques: Techniques| {
+            let position = "R7/P5k1/2K5/8/7p/7P/6P1/r7 w - - 33 41".parse().unwrap();
+            let mut game = Game::new(position);
+            let mut table = Table::new(DEFAULT_HASH);
+            let limits = Limits {
+                nodes: Some(100_000),
+                ..Limits::depth(MAX_DEPTH)
+            };
+            let stop = AtomicBool::new(false);
+            let moves = "c6b7 a1b1 b7a6 b1a1 a6b6 a1b1 b6a6 b1a1 a6b6 a1b1 b6c6 b1a1 c6b7 a1b1";
+            for (index, text) in moves.split(' ').enumerate() {
+                if index % 2 == 0 {
+                    // Fills the table, as during the game.
+                    think(&mut game, &limits, techniques, &mut table, &stop, |_| {});
+                }
+                let mv = game.position().find_move(text).expect(text);
+                game.play(mv);
+            }
+            let report = think(&mut game, &limits, techniques, &mut table, &stop, |_| {});
+            let best = report.best.expect("there are legal moves");
+            game.play(best);
+            // Whether Black can answer with the third repetition.
+            let replies = game.position().legal_moves();
+            let draw = replies.iter().any(|&reply| {
+                game.play(reply);
+                let draw = game.status() == Status::Repetition;
+                game.take_back();
+                draw
+            });
+            (best.to_string(), draw)
+        };
+        let fixed = Techniques {
+            repetition: true,
+            ..Techniques::default()
+        };
+        let old = Techniques {
+            repetition: false,
+            ..Techniques::default()
+        };
+        assert_eq!(last_position(old), ("b7c6".to_string(), true));
+        assert!(!last_position(fixed).1);
     }
 }

@@ -80,8 +80,9 @@ fn reduction(depth: u32, index: usize) -> u32 {
 /// or `stop` becomes true. Calls `on_step` after each completed
 /// step, and after an interrupted one that changed the best move.
 ///
-/// `LMR` turns on late move reductions.
-pub fn search<const LMR: bool>(
+/// `LMR` turns on late move reductions. `REPEAT` takes a position that comes
+/// back for a draw at once, without waiting for the third time.
+pub fn search<const LMR: bool, const REPEAT: bool>(
     game: &mut Game,
     limits: &Limits,
     evaluator: &mut impl Evaluator,
@@ -99,7 +100,7 @@ pub fn search<const LMR: bool>(
         line: Vec::new(),
     };
     evaluator.start(game.position());
-    let mut search = Search::<_, _, LMR> {
+    let mut search = Search::<_, _, LMR, REPEAT> {
         game,
         evaluator,
         ordering,
@@ -145,7 +146,7 @@ pub fn search<const LMR: bool>(
     report
 }
 
-struct Search<'a, E, O, const LMR: bool> {
+struct Search<'a, E, O, const LMR: bool, const REPEAT: bool> {
     game: &'a mut Game,
     evaluator: &'a mut E,
     ordering: &'a mut O,
@@ -157,7 +158,9 @@ struct Search<'a, E, O, const LMR: bool> {
     nodes: u64,
 }
 
-impl<E: Evaluator, O: MoveOrdering, const LMR: bool> Search<'_, E, O, LMR> {
+impl<E: Evaluator, O: MoveOrdering, const LMR: bool, const REPEAT: bool>
+    Search<'_, E, O, LMR, REPEAT>
+{
     fn play(&mut self, mv: Move) {
         self.evaluator.play(self.game.position(), mv);
         self.game.play(mv);
@@ -192,8 +195,12 @@ impl<E: Evaluator, O: MoveOrdering, const LMR: bool> Search<'_, E, O, LMR> {
                 0
             });
         }
+        // The table keeps the score of a position, but not how often it has
+        // occurred, so it can hide a draw one move away. Stopping at the second
+        // time leaves room to choose another way.
+        let repetitions = if REPEAT { 2 } else { 3 };
         // At the root a move is needed even if the game is already a draw.
-        (ply > 0 && self.game.is_draw_by_rule()).then_some(0)
+        (ply > 0 && self.game.is_draw_by_rule(repetitions)).then_some(0)
     }
 
     /// Quiescence search: continues only with captures and promotions until
@@ -354,7 +361,7 @@ mod tests {
     fn run(game: &mut Game, depth: u32) -> Report {
         let stop = AtomicBool::new(false);
         let limits = Limits::depth(depth);
-        search::<false>(
+        search::<false, false>(
             game,
             &limits,
             &mut Material,
@@ -379,7 +386,7 @@ mod tests {
                 0
             };
         }
-        if ply > 0 && game.is_draw_by_rule() {
+        if ply > 0 && game.is_draw_by_rule(3) {
             return 0;
         }
         let calm = depth == 0 && !game.position().in_check();
@@ -429,7 +436,7 @@ mod tests {
             let generated = run(&mut game(fen), 3);
             let stop = AtomicBool::new(false);
             let limits = Limits::depth(3);
-            let sorted = search::<false>(
+            let sorted = search::<false, false>(
                 &mut game(fen),
                 &limits,
                 &mut Material,
@@ -450,7 +457,7 @@ mod tests {
         let limits = Limits::depth(6);
         let with = |megabytes| {
             let mut table = Table::new(megabytes);
-            search::<false>(
+            search::<false, false>(
                 &mut game(fen),
                 &limits,
                 &mut Material,
@@ -465,7 +472,7 @@ mod tests {
     }
 
     fn run_with_lmr(game: &mut Game, depth: u32) -> Report {
-        search::<true>(
+        search::<true, false>(
             game,
             &Limits::depth(depth),
             &mut Material,
@@ -499,7 +506,7 @@ mod tests {
     #[test]
     fn reductions_save_work_and_still_find_tactics() {
         let fen = "4rrk1/pp3ppp/2p5/3p4/3P4/2P5/PP3PPP/R3R1K1 b - - 0 18";
-        let full = search::<false>(
+        let full = search::<false, false>(
             &mut game(fen),
             &Limits::depth(5),
             &mut Material,
@@ -578,7 +585,7 @@ mod tests {
         let mut game = Game::new(crate::position::Position::start());
         let stop = AtomicBool::new(true);
         let limits = Limits::depth(MAX_DEPTH);
-        let report = search::<false>(
+        let report = search::<false, false>(
             &mut game,
             &limits,
             &mut Material,
@@ -599,7 +606,7 @@ mod tests {
         let mut limits = Limits::depth(MAX_DEPTH);
         limits.nodes = Some(10_000);
         let mut depths = Vec::new();
-        let report = search::<false>(
+        let report = search::<false, false>(
             &mut game,
             &limits,
             &mut Material,
@@ -616,7 +623,7 @@ mod tests {
         limits.nodes = None;
         limits.time = Some(Budget::exactly(Duration::from_millis(60)));
         let start = Instant::now();
-        let report = search::<false>(
+        let report = search::<false, false>(
             &mut game,
             &limits,
             &mut Material,

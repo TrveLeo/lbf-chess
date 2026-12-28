@@ -69,12 +69,13 @@ impl Game {
         }
     }
 
-    /// Whether a draw rule already applies. Ignores checkmate, which wins over
-    /// the 50-move rule.
-    pub fn is_draw_by_rule(&self) -> bool {
+    /// Whether a draw rule already applies, counting as a repetition a position
+    /// that has occurred this many times: 3, by the rules. Ignores checkmate,
+    /// which wins over the 50-move rule.
+    pub fn is_draw_by_rule(&self, repetitions: usize) -> bool {
         self.position.halfmove_clock() >= 100
             || self.position.has_insufficient_material()
-            || self.occurrences() >= 3
+            || self.occurrences() >= repetitions
     }
 
     /// How many times the current position has occurred, including now.

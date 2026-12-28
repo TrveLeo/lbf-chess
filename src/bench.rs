@@ -69,22 +69,38 @@ mod tests {
 
     #[test]
     fn techniques_give_repeatable_results() {
-        let mut totals = Vec::new();
-        for bits in 0..16 {
-            let techniques = Techniques {
-                killers: bits & 1 != 0,
-                history: bits & 2 != 0,
-                lmr: bits & 4 != 0,
-                nnue: bits & 8 != 0,
-            };
-            totals.push(bench(16, techniques));
-            assert_eq!(totals.last(), Some(&bench(16, techniques)));
-        }
+        const COMBINATIONS: usize = 1 << Techniques::NAMES.len();
+        let total = |bits: usize| {
+            let mut techniques = Techniques::NONE;
+            for (index, name) in Techniques::NAMES.into_iter().enumerate() {
+                *techniques.switch(name).unwrap() = bits >> index & 1 != 0;
+            }
+            let total = bench(16, techniques);
+            assert_eq!(total, bench(16, techniques), "{techniques:?}");
+            total
+        };
+        let next = std::sync::atomic::AtomicUsize::new(0);
+        let totals = std::sync::Mutex::new(Vec::new());
+        std::thread::scope(|scope| {
+            for _ in 0..std::thread::available_parallelism().map_or(1, |count| count.get()) {
+                scope.spawn(|| {
+                    loop {
+                        let bits = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                        if bits >= COMBINATIONS {
+                            break;
+                        }
+                        let total = total(bits);
+                        totals.lock().unwrap().push(total);
+                    }
+                });
+            }
+        });
+        let mut totals = totals.into_inner().unwrap();
         totals.sort();
         totals.dedup();
         assert_eq!(
             totals.len(),
-            16,
+            COMBINATIONS,
             "each combination should search differently"
         );
     }

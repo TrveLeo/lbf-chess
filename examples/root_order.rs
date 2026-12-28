@@ -70,7 +70,7 @@ fn run(
 ) -> Report {
     let stop = AtomicBool::new(false);
     let limits = Limits::depth(depth);
-    search::<true>(
+    search::<true, false>(
         game,
         &limits,
         &mut PieceSquares,
@@ -113,7 +113,7 @@ fn examine(
             steps.push(-step.score);
         });
         // The search itself does not look for draws where it starts.
-        let is_draw = game.is_draw_by_rule();
+        let is_draw = game.is_draw_by_rule(3);
         game.take_back();
         scout_nodes += report.nodes;
         // The search ends early if it finds a mate or the game is over.
