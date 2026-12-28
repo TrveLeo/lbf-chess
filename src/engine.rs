@@ -39,6 +39,7 @@ impl Default for Techniques {
             lmr: true,
             nnue: true,
             repetition: true,
+            lone_king: true,
             ..Techniques::NONE
         }
     }

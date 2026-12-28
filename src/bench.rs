@@ -69,7 +69,12 @@ mod tests {
             ..version_1_3
         };
         assert_eq!(bench(engine::DEFAULT_HASH, version_1_3_1), 338_154);
-        assert_eq!(version_1_3_1, Techniques::default());
+        let version_1_3_2 = Techniques {
+            lone_king: true,
+            ..version_1_3_1
+        };
+        assert_eq!(bench(engine::DEFAULT_HASH, version_1_3_2), 338_111);
+        assert_eq!(version_1_3_2, Techniques::default());
     }
 
     #[test]
