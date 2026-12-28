@@ -4,6 +4,7 @@ use std::sync::atomic::AtomicBool;
 
 use crate::eval::PieceSquares;
 use crate::game::Game;
+use crate::network::{Judge, Network};
 use crate::ordering::{CapturesFirst, Learning};
 use crate::search::{Limits, Report, search};
 use crate::table::Table;
@@ -22,6 +23,8 @@ pub struct Techniques {
     /// Late move reductions: look less far ahead after the moves that the
     /// ordering leaves for last.
     pub lmr: bool,
+    /// Judge positions with a neural network instead of piece-square tables.
+    pub nnue: bool,
 }
 
 impl Default for Techniques {
@@ -35,13 +38,14 @@ impl Default for Techniques {
 }
 
 impl Techniques {
-    pub const NAMES: [&str; 3] = ["Killers", "History", "LMR"];
+    pub const NAMES: [&str; 4] = ["Killers", "History", "LMR", "NNUE"];
 
     /// The baseline, version 1.0.0.
     pub const NONE: Techniques = Techniques {
         killers: false,
         history: false,
         lmr: false,
+        nnue: false,
     };
 
     /// The switch with this name, ignoring case.
@@ -50,6 +54,7 @@ impl Techniques {
             "killers" => Some(&mut self.killers),
             "history" => Some(&mut self.history),
             "lmr" => Some(&mut self.lmr),
+            "nnue" => Some(&mut self.nnue),
             _ => None,
         }
     }
@@ -64,15 +69,24 @@ pub fn think(
     on_step: impl FnMut(&Report),
 ) -> Report {
     // What an ordering learns lasts for one search only.
-    macro_rules! run {
-        ($ordering:expr) => {{
-            let ordering = &mut $ordering;
+    macro_rules! run_with {
+        ($evaluator:expr, $ordering:expr) => {{
+            let (evaluator, ordering) = (&mut $evaluator, &mut $ordering);
             if techniques.lmr {
-                search::<true>(game, limits, &PieceSquares, ordering, table, stop, on_step)
+                search::<true>(game, limits, evaluator, ordering, table, stop, on_step)
             } else {
-                search::<false>(game, limits, &PieceSquares, ordering, table, stop, on_step)
+                search::<false>(game, limits, evaluator, ordering, table, stop, on_step)
             }
         }};
+    }
+    macro_rules! run {
+        ($ordering:expr) => {
+            if techniques.nnue {
+                run_with!(Judge::new(Network::current()), $ordering)
+            } else {
+                run_with!(PieceSquares, $ordering)
+            }
+        };
     }
     match (techniques.killers, techniques.history) {
         (false, false) => run!(CapturesFirst),

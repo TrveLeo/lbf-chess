@@ -73,7 +73,7 @@ fn run(
     search::<true>(
         game,
         &limits,
-        &PieceSquares,
+        &mut PieceSquares,
         ordering,
         table,
         &stop,

@@ -8,6 +8,7 @@ pub mod eval;
 pub mod fen;
 pub mod game;
 pub mod movegen;
+pub mod network;
 pub mod ordering;
 pub mod perft;
 pub mod position;

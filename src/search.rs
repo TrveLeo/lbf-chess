@@ -84,7 +84,7 @@ fn reduction(depth: u32, index: usize) -> u32 {
 pub fn search<const LMR: bool>(
     game: &mut Game,
     limits: &Limits,
-    evaluator: &impl Evaluator,
+    evaluator: &mut impl Evaluator,
     ordering: &mut impl MoveOrdering,
     table: &mut Table,
     stop: &AtomicBool,
@@ -98,6 +98,7 @@ pub fn search<const LMR: bool>(
         nodes: 0,
         line: Vec::new(),
     };
+    evaluator.start(game.position());
     let mut search = Search::<_, _, LMR> {
         game,
         evaluator,
@@ -146,7 +147,7 @@ pub fn search<const LMR: bool>(
 
 struct Search<'a, E, O, const LMR: bool> {
     game: &'a mut Game,
-    evaluator: &'a E,
+    evaluator: &'a mut E,
     ordering: &'a mut O,
     table: &'a mut Table,
     stop: &'a AtomicBool,
@@ -157,6 +158,16 @@ struct Search<'a, E, O, const LMR: bool> {
 }
 
 impl<E: Evaluator, O: MoveOrdering, const LMR: bool> Search<'_, E, O, LMR> {
+    fn play(&mut self, mv: Move) {
+        self.evaluator.play(self.game.position(), mv);
+        self.game.play(mv);
+    }
+
+    fn take_back(&mut self) {
+        self.game.take_back();
+        self.evaluator.take_back();
+    }
+
     /// Counts a visited position and returns whether the search must end.
     fn count_node(&mut self) -> bool {
         self.nodes += 1;
@@ -213,9 +224,9 @@ impl<E: Evaluator, O: MoveOrdering, const LMR: bool> Search<'_, E, O, LMR> {
             if !in_check && !self.game.position().is_forcing(mv) {
                 continue;
             }
-            self.game.play(mv);
+            self.play(mv);
             let score = -self.settle(ply + 1, -beta, -alpha);
-            self.game.take_back();
+            self.take_back();
             if self.stopped {
                 break;
             }
@@ -282,7 +293,7 @@ impl<E: Evaluator, O: MoveOrdering, const LMR: bool> Search<'_, E, O, LMR> {
             } else {
                 0
             };
-            self.game.play(mv);
+            self.play(mv);
             let mut score = INFINITY;
             // The shorter look only asks whether the move beats the best one so
             // far. If it seems to, the full look decides.
@@ -294,7 +305,7 @@ impl<E: Evaluator, O: MoveOrdering, const LMR: bool> Search<'_, E, O, LMR> {
             if score > alpha && !self.stopped {
                 score = -self.visit(depth - 1, ply + 1, -beta, -alpha, None, &mut child_line);
             }
-            self.game.take_back();
+            self.take_back();
             if self.stopped {
                 break;
             }
@@ -346,7 +357,7 @@ mod tests {
         search::<false>(
             game,
             &limits,
-            &Material,
+            &mut Material,
             &mut GenerationOrder,
             &mut Table::new(0),
             &stop,
@@ -421,7 +432,7 @@ mod tests {
             let sorted = search::<false>(
                 &mut game(fen),
                 &limits,
-                &Material,
+                &mut Material,
                 &mut CapturesFirst,
                 &mut Table::new(0),
                 &stop,
@@ -442,7 +453,7 @@ mod tests {
             search::<false>(
                 &mut game(fen),
                 &limits,
-                &Material,
+                &mut Material,
                 &mut CapturesFirst,
                 &mut table,
                 &stop,
@@ -457,7 +468,7 @@ mod tests {
         search::<true>(
             game,
             &Limits::depth(depth),
-            &Material,
+            &mut Material,
             &mut CapturesFirst,
             &mut Table::new(1),
             &AtomicBool::new(false),
@@ -491,7 +502,7 @@ mod tests {
         let full = search::<false>(
             &mut game(fen),
             &Limits::depth(5),
-            &Material,
+            &mut Material,
             &mut CapturesFirst,
             &mut Table::new(1),
             &AtomicBool::new(false),
@@ -570,7 +581,7 @@ mod tests {
         let report = search::<false>(
             &mut game,
             &limits,
-            &Material,
+            &mut Material,
             &mut GenerationOrder,
             &mut Table::new(0),
             &stop,
@@ -591,7 +602,7 @@ mod tests {
         let report = search::<false>(
             &mut game,
             &limits,
-            &Material,
+            &mut Material,
             &mut GenerationOrder,
             &mut Table::new(0),
             &stop,
@@ -608,7 +619,7 @@ mod tests {
         let report = search::<false>(
             &mut game,
             &limits,
-            &Material,
+            &mut Material,
             &mut GenerationOrder,
             &mut Table::new(0),
             &stop,

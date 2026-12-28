@@ -1,12 +1,25 @@
 //! Static evaluation: how good a position looks without searching further.
 
 use crate::position::Position;
-use crate::types::{Color, PieceKind, Square};
+use crate::types::{Color, Move, PieceKind, Square};
 
 /// A swappable evaluation, in centipawns.
+///
+/// The search tells it every move, so that it may keep part of its work from
+/// one position to the next. By default, it keeps nothing.
 pub trait Evaluator {
-    /// Positive when the side to move is better.
-    fn evaluate(&self, position: &Position) -> i32;
+    /// A search starts from this position.
+    fn start(&mut self, _position: &Position) {}
+
+    /// The search is about to play a move in this position.
+    fn play(&mut self, _position: &Position, _mv: Move) {}
+
+    /// The search took back the last move.
+    fn take_back(&mut self) {}
+
+    /// Positive when the side to move is better. The position is the one
+    /// reached by the moves played since the start.
+    fn evaluate(&mut self, position: &Position) -> i32;
 }
 
 /// Counts the pieces and nothing else.
@@ -22,7 +35,7 @@ const VALUES: [(PieceKind, i32); 5] = [
 ];
 
 impl Evaluator for Material {
-    fn evaluate(&self, position: &Position) -> i32 {
+    fn evaluate(&mut self, position: &Position) -> i32 {
         let us = position.side_to_move();
         VALUES
             .iter()
@@ -135,7 +148,7 @@ const fn square_value(kind: PieceKind, square: Square) -> Score {
 }
 
 impl Evaluator for PieceSquares {
-    fn evaluate(&self, position: &Position) -> i32 {
+    fn evaluate(&mut self, position: &Position) -> i32 {
         let (mut middle, mut end) = (0, 0);
         for kind in PieceKind::ALL {
             let table = &TABLES[kind.index()];

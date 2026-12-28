@@ -3,7 +3,8 @@
 //!
 //! Usage: cargo run --release --example train -- <samples> <output> <passes> <rate> <seed>
 //!
-//! The output folder gets network.bin, with the weights as 32-bit floats,
+//! The output folder gets network.f32, with the weights as 32-bit floats,
+//! network.bin, with whole numbers, which the engine reads (src/network.rs),
 //! training.jsonl, with one line per pass for tools/watch.py, and result.json,
 //! with the comparison between the network and the current evaluation.
 //!
@@ -23,17 +24,17 @@ use std::sync::Mutex;
 use std::time::Instant;
 
 use lbf_chess::eval::{Evaluator, PieceSquares};
+use lbf_chess::network::{
+    HIDDEN, INPUTS, Judge, MAX_INPUT_WEIGHT, MAX_OUTPUT_WEIGHT, Network, WEIGHTS,
+};
 use lbf_chess::position::Position;
 use lbf_chess::sample::{SAMPLE_BYTES, Sample};
 use lbf_chess::types::Color;
 
-const INPUTS: usize = 768;
-const HIDDEN: usize = 128;
 /// Where each part of the network starts. The rows of the inputs come first.
 const BIASES: usize = INPUTS * HIDDEN;
 const OUTPUTS: usize = BIASES + HIDDEN;
 const OUTPUT_BIAS: usize = OUTPUTS + 2 * HIDDEN;
-const WEIGHTS: usize = OUTPUT_BIAS + 1;
 
 /// How much of the target is the score of the search; the rest is the result.
 const SCORE_SHARE: f32 = 0.7;
@@ -42,8 +43,6 @@ const BATCH: usize = 16_384;
 /// Batches are always split in this many parts, added up in order, so that the
 /// result does not depend on the number of threads.
 const PARTS: usize = 24;
-/// Limit of the weights, so that the engine can store them in 16-bit integers.
-const MAX_WEIGHT: f32 = 1.98;
 /// The rate falls along the training, down to this share of the initial one.
 const FINAL_RATE: f64 = 0.01;
 /// How many times the games are drawn again to find the margins of error.
@@ -278,9 +277,15 @@ impl Trainer {
                 *square = 0.999 * *square + 0.001 * gradient * gradient;
                 let size = (*square / square_share).sqrt() + 1e-8;
                 *weight -= rate * (*mean / mean_share) / size;
-                *weight = weight.clamp(-MAX_WEIGHT, MAX_WEIGHT);
             }
         });
+        // The engine cannot store larger weights.
+        let (rows, outputs) = self.network.split_at_mut(OUTPUTS);
+        for (weights, limit) in [(rows, MAX_INPUT_WEIGHT), (outputs, MAX_OUTPUT_WEIGHT)] {
+            for weight in weights {
+                *weight = weight.clamp(-limit, limit);
+            }
+        }
         self.parts.iter().map(|part| part.error).sum()
     }
 }
@@ -336,8 +341,7 @@ fn fit_scale(scores: impl Iterator<Item = (i32, f32)>) -> f32 {
     ((low + high) / 2.0) as f32
 }
 
-/// What the current evaluation says, in centipawns.
-fn current_evaluation(sample: &Bytes) -> i32 {
+fn position(sample: &Bytes) -> Position {
     let sample = Sample::from_bytes(sample).expect("a valid sample");
     let mut board = [None; 64];
     for (square, color, kind) in &sample.pieces {
@@ -358,8 +362,20 @@ fn current_evaluation(sample: &Bytes) -> i32 {
         Color::White => "w - - 0 1",
         Color::Black => "b - - 0 1",
     };
-    let position: Position = fen.parse().expect("a valid position");
-    PieceSquares.evaluate(&position)
+    fen.parse().expect("a valid position")
+}
+
+/// What the current evaluation says, in centipawns.
+fn current_evaluation(sample: &Bytes) -> i32 {
+    PieceSquares.evaluate(&position(sample))
+}
+
+/// What the engine says with this network, in centipawns.
+fn engine_score(network: &Network, sample: &Bytes) -> i32 {
+    let position = position(sample);
+    let mut judge = Judge::new(network);
+    judge.start(&position);
+    judge.evaluate(&position)
 }
 
 /// The average of `worse - better` with its 95% interval, drawing whole games.
@@ -489,19 +505,39 @@ fn main() {
         .iter()
         .flat_map(|w| w.to_le_bytes())
         .collect();
-    write("network.bin", &bytes);
-    let network = judged(&trainer.network);
+    write("network.f32", &bytes);
+    // Read from its own file, so that the numbers below are the engine's.
+    write(
+        "network.bin",
+        &Network::rounded(&trainer.network, scale).to_bytes(),
+    );
+    let file = std::fs::read(out.join("network.bin")).expect("just written");
+    let engine = Network::from_bytes(&file).expect("just written");
+    let differences: Vec<f32> = held_out
+        .iter()
+        .map(|sample| {
+            let trained = output(&trainer.network, &inputs(sample)).0 * scale;
+            (engine_score(&engine, sample) as f32 - trained).abs()
+        })
+        .collect();
+    let largest = differences.iter().copied().fold(0.0, f32::max);
+    let trained = mean(&judged(&trainer.network));
+    let network = errors(&held_out, scale, threads, |sample| {
+        sigmoid(engine_score(&engine, sample) as f32 / scale)
+    });
     let [gain, low, high] = advantage(&held_out, &current, &network, seed);
     let result = format!(
         "{{\n  \"passes\": {passes},\n  \"rate\": {rate},\n  \"seed\": {seed},\n  \
          \"training_samples\": {},\n  \"held_out_samples\": {},\n  \"scale\": {scale:.2},\n  \
          \"current_scale\": {current_scale:.2},\n  \"current_error\": {:.6},\n  \
-         \"network_error\": {:.6},\n  \"advantage\": {gain:.6},\n  \
+         \"network_error\": {:.6},\n  \"error_before_rounding\": {trained:.6},\n  \
+         \"rounding_centipawns\": {{\"average\": {:.2}, \"largest\": {largest:.1}}},\n  \"advantage\": {gain:.6},\n  \
          \"interval\": [{low:.6}, {high:.6}]\n}}\n",
         training.len(),
         held_out.len(),
         mean(&current),
         mean(&network),
+        mean(&differences),
     );
     write("result.json", result.as_bytes());
     print!("{result}");

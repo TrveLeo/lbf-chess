@@ -324,7 +324,7 @@ impl Position {
     }
 }
 
-fn capture_square(mv: Move) -> Square {
+pub(crate) fn capture_square(mv: Move) -> Square {
     match mv.kind {
         MoveKind::EnPassant => Square::at(mv.to.file(), mv.from.rank()),
         _ => mv.to,
@@ -332,7 +332,7 @@ fn capture_square(mv: Move) -> Square {
 }
 
 /// Where the rook starts and ends when the king castles to `king_to`.
-fn castling_rook(king_to: Square) -> (Square, Square) {
+pub(crate) fn castling_rook(king_to: Square) -> (Square, Square) {
     let rank = king_to.rank();
     if king_to.file() == 6 {
         (Square::at(7, rank), Square::at(5, rank))

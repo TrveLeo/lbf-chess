@@ -49,7 +49,7 @@ fn random_opening(state: &mut u64) -> Option<(Position, Vec<String>)> {
     let report = search::<false>(
         &mut game,
         &CHECK_LIMITS,
-        &Material,
+        &mut Material,
         &mut CapturesFirst,
         &mut Table::new(0),
         &stop,
