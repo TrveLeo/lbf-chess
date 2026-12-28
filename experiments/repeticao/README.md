@@ -32,8 +32,33 @@ Antes do teste, 200 partidas rápidas não mostraram nenhum defeito.
 
 ## Resultado
 
-*A preencher depois das partidas.*
+**A correção entra.** O teste aceitou 0 Elo depois de 806 partidas, em 45 minutos. Pela regra acima, ela entra na engine, na versão 1.3.1.
+
+| Vitórias | Empates | Derrotas | Elo (intervalo de 95%) |
+|---|---|---|---|
+| 296 | 260 | 250 | +20 (2 a 38) |
+
+Nenhuma partida terminou por travamento, lance ilegal ou tempo.
+
+![Diferença de força estimada ao longo das partidas](elo.png)
+
+![Evidência acumulada no teste SPRT](sprt.png)
+
+Os dados completos estão em [result.json](result.json).
+
+## O que se vê nas partidas
+
+Contamos os empates por repetição em que um lado tinha pelo menos 4 pontos de material a mais (dama 9, torre 5, bispo e cavalo 3, peão 1):
+
+| Quem estava na frente | Empates por repetição |
+|---|---|
+| Versão 1.3.0 | 23 |
+| Com a correção | 0 |
+
+Nem todos eram vitórias perdidas: em vários, o outro lado tinha xeque perpétuo. Mas alguns eram finais elementares. Em um deles, a 1.3.0 tinha dama contra rei e anunciava mate em 7 quando a posição se repetiu pela terceira vez.
 
 ## Limites
 
-*A preencher.*
+- O teste perguntava se a correção piora a engine, e a resposta é que não há sinal disso. Ele não foi feito para medir o ganho: como para assim que decide, a estimativa de +20 tende a exagerar, e o intervalo quase encosta em zero.
+- **Resta um defeito parecido.** A engine corrigida ainda deixou escapar finais ganhos pela regra dos 50 lances, como dois bispos contra rei. A causa provável é que ela para de calcular assim que vê uma nota de mate, mesmo quando a nota vem da tabela. Isso será tratado à parte.
+- O resultado vale para a LBF Chess neste ritmo de jogo.

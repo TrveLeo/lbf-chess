@@ -1,0 +1,74 @@
+{
+  "accepted": "elo1",
+  "elo": 19.9,
+  "elo_95_low": 2.1,
+  "elo_95_high": 37.7,
+  "games": 806,
+  "wins": 296,
+  "draws": 260,
+  "losses": 250,
+  "pairs_by_points": [
+    33,
+    60,
+    178,
+    92,
+    40
+  ],
+  "log_likelihood_ratio": 2.95,
+  "endings": {
+    "normal": 806
+  },
+  "started": "2026-12-28T11:38:44-03:00",
+  "hours": 0.74,
+  "concurrent_games": 4,
+  "engines": [
+    {
+      "name": "com a correção",
+      "revision": "e76cf3e4a3cae6d1b3e2bdfb816f8affa7b37d6d",
+      "commit": "e76cf3e4a3cae6d1b3e2bdfb816f8affa7b37d6d",
+      "options": {
+        "Repetition": true
+      },
+      "bench": 338154,
+      "sha256": "8ce1b17700170eb17324e8df1550a08d69bba5d1da53c7ac926ff322cc74cb30"
+    },
+    {
+      "name": "1.3.0",
+      "revision": "239b851eda462c8f1cddc4630b0c51c9bf3d04b9",
+      "commit": "239b851eda462c8f1cddc4630b0c51c9bf3d04b9",
+      "options": {},
+      "bench": 338168,
+      "sha256": "a67448a44f1504771fb2dc5df20654a24873098c1479b3b623bce7ac2ce0d368"
+    }
+  ],
+  "experiment_commit": "15bceddb7aa000de761e2335ca222b931c452aae",
+  "openings_sha256": "6cc567fde6f55d3924800895d36d47adb52b380c135f3dba1e385fd715fca211",
+  "compiler": "rustc 1.101.0 (4fe83d837 2026-12-22)",
+  "fastchess": "fastchess alpha 1.8.3 20261107-d7b47e8",
+  "processor": "12th Gen Intel(R) Core(TM) i5-12450H",
+  "config": {
+    "new": {
+      "name": "com a correção",
+      "revision": "e76cf3e4a3cae6d1b3e2bdfb816f8affa7b37d6d",
+      "options": {
+        "Repetition": true
+      }
+    },
+    "base": {
+      "name": "1.3.0",
+      "revision": "239b851eda462c8f1cddc4630b0c51c9bf3d04b9"
+    },
+    "test": {
+      "tc": "5+0.05",
+      "hash": 16,
+      "seed": 8
+    },
+    "sprt": {
+      "elo0": -10,
+      "elo1": 0,
+      "alpha": 0.05,
+      "beta": 0.05,
+      "max_games": 10000
+    }
+  }
+}
