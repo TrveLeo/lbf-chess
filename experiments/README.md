@@ -26,7 +26,7 @@ Cada pasta guarda um experimento: a pergunta, a configuração e o resultado, se
 
 4. Escreva a conclusão a partir de `result.json`, `elo.png` e `sprt.png`.
 
-Para acompanhar as partidas em uma janela, use `tools/watch.py` (precisa de PyGObject e GTK 3). Ela repete a última partida terminada, com a avaliação dada pelas próprias engines, e mostra o gráfico de Elo do teste, sem atrapalhar as partidas. Quando as partidas são para gerar dados de treino (`examples/selfplay.rs`), mostra o andamento da coleta: tempo restante, posições por hora, resultados e a distribuição das notas e do número de peças.
+Para acompanhar as partidas em uma janela, use `tools/watch.py` (precisa de PyGObject e GTK 3). Ela repete a última partida terminada, com a avaliação dada pelas próprias engines, e mostra o gráfico de Elo do teste, sem atrapalhar as partidas. Quando as partidas são para gerar dados de treino (`examples/selfplay.rs`), mostra o andamento da coleta: tempo restante, posições por hora, resultados e a distribuição das notas e do número de peças. Durante o treino de uma rede (`examples/train.rs`), mostra o erro a cada volta.
 
 É preciso ter Linux, Python 3.12, `matplotlib`, Rust e [fastchess](https://github.com/Disservin/fastchess).
 

@@ -5,13 +5,15 @@ Example:
     taskset -c 8-11 tools/watch.py
 
 It follows matches played by fastchess and games that examples/selfplay.rs plays
-to collect training samples, whichever is the latest.
+to collect training samples, or the training itself, whichever is the latest.
 
 fastchess records each game when it ends, so this replays the latest finished
 one and then moves on to the next. The bar shows the scores the engines gave
 while playing, and the chart shows the summaries that fastchess writes every few
 games: nothing is calculated again and the match is not disturbed. In a
 collection, the charts show the statistics that selfplay writes for each batch.
+While examples/train.rs trains a network, there is no game to show, and the
+window has the errors of each pass.
 
 Needs PyGObject with GTK 3. Window text is in Portuguese.
 """
@@ -44,6 +46,7 @@ HEIGHT = TOP + BOARD + 5 * LINE + MARGIN
 LIGHT, DARK, RECENT = (0.93, 0.93, 0.87), (0.46, 0.58, 0.36), (0.96, 0.86, 0.35)
 PAPER, INK, FAINT = (0.13, 0.13, 0.13), (0.95, 0.95, 0.95), (0.65, 0.65, 0.65)
 ELO, ELO_BAND = (0.20, 0.55, 0.93), (0.14, 0.25, 0.37)
+ORANGE = (0.91, 0.40, 0.14)
 PIECES = dict(zip("kqrbnp", "♚♛♜♝♞♟"))
 # Seconds per move. None plays each move in the time it really took.
 SPEEDS = [None, 0.25, 0.5, 1, 2, 4]
@@ -60,7 +63,7 @@ def tail(path):
 
 
 def current_match():
-    files = list(MATCHES.glob("*/games.pgn"))
+    files = [*MATCHES.glob("*/games.pgn"), *MATCHES.glob("*/training.jsonl")]
     return max(files, key=lambda path: path.stat().st_mtime, default=None)
 
 
@@ -155,6 +158,7 @@ class Window(Gtk.Window):
         self.folder, self.log_size = None, None
         self.history, self.new_engine = [], ""
         self.collection, self.progress_size = None, None
+        self.training = []
         self.speed, self.paused, self.timer = 2, False, None
         self.set_resizable(False)
         self.area = Gtk.DrawingArea()
@@ -189,10 +193,17 @@ class Window(Gtk.Window):
 
     def load(self):
         """Opens the latest game if it is not the one just shown."""
-        path = self.match / "games.pgn" if self.match else current_match()
-        if path is None or not path.exists():
+        path = current_match()
+        if self.match:
+            names = ("training.jsonl", "games.pgn")
+            path = next((self.match / n for n in names if (self.match / n).exists()), None)
+        if path is None:
             return False
-        self.folder = path.parent
+        self.folder, self.training = path.parent, []
+        if path.name == "training.jsonl":
+            text = path.read_text(errors="ignore")
+            self.training = list(collection.json_lines(text))
+            return False
         self.refresh()
         found = latest_game(path)
         if found is None or found[1] == self.shown:
@@ -263,6 +274,9 @@ class Window(Gtk.Window):
     def draw(self, _, context):
         context.set_source_rgb(*PAPER)
         context.paint()
+        if self.folder and (self.folder / "training.jsonl").exists():
+            self.draw_training(context)
+            return
         step = self.steps[self.index] if 0 <= self.index < len(self.steps) else None
         board = step.board if step else replay.START
         self.draw_board(context, board, step.squares if step else ())
@@ -392,6 +406,77 @@ class Window(Gtk.Window):
         for row, note in enumerate(notes, 2):
             y = TOP + BOARD + 18 + row * LINE
             self.text(context, note, CHART_LEFT, y, FAINT)
+
+    def draw_training(self, context):
+        """How the errors of the network change from one pass to the next."""
+        left, right, top = 70, WIDTH - 2 * MARGIN, 110
+        width, height = right - left, HEIGHT - top - 100
+        title = f"Treino da rede: {self.folder.name}"
+        self.text(context, title, left, TOP - 9, INK)
+        rows = self.training
+        if not rows:
+            self.text(context, "Aguardando a primeira volta.", left, TOP + 18, FAINT)
+            return
+        now, passes = rows[-1], rows[-1]["passes"]
+        share = now["pass"] / passes
+        recent = rows[-5:]
+        pace = sum(row["seconds"] for row in recent) / len(recent)
+        ending = "terminado"
+        if share < 1:
+            ending = f"faltam {duration((passes - now['pass']) * pace)}"
+        self.text(context, ending, right, TOP - 9, INK, True)
+        for color, size in ((ELO_BAND, 1), (ELO, share)):
+            context.set_source_rgb(*color)
+            context.rectangle(left, TOP, width * size, 12)
+            context.fill()
+        speed = f"{millions(now['samples'] / pace)} de posições por segundo"
+        done = f"volta {now['pass']} de {passes}  ·  {speed}"
+        rate = f"{now['rate']:.6f}".replace(".", ",")
+        self.text(context, f"{done}  ·  passo {rate}", left, TOP + 30, FAINT)
+        gain = 1 - now["held_out"] / now["current"]
+        gain = f"Erro {abs(gain):.1%} {'menor' if gain > 0 else 'maior'}".replace(".", ",")
+        self.text(context, f"{gain} que o da avaliação atual", right, TOP + 30, INK, True)
+
+        lines = [
+            ("Partidas separadas", "held_out", ELO),
+            ("Partidas do treino", "training", ORANGE),
+            ("Avaliação atual, nas partidas separadas", "current", FAINT),
+        ]
+        values = [row[name] for row in rows for _, name, _ in lines]
+        space = 0.08 * (max(values) - min(values)) or 0.001
+        low, high = min(values) - space, max(values) + space
+
+        def down(error):
+            return top + height * (high - error) / (high - low)
+
+        step = round_step((high - low) * 1e6, 7) / 1e6
+        for mark in range(math.ceil(low / step), math.floor(high / step) + 1):
+            context.set_source_rgba(1, 1, 1, 0.1)
+            context.rectangle(left, round(down(mark * step)), width, 1)
+            context.fill()
+            label = f"{mark * step:.5f}".replace(".", ",")
+            self.text(context, label, left - 8, down(mark * step) + 4, FAINT, True)
+        self.text(context, "Volta 1", left, top + height + 18, FAINT)
+        self.text(context, f"{passes}", right, top + height + 18, FAINT, True)
+        x = left
+        for name, field, color in lines:
+            context.set_source_rgb(*color)
+            context.set_line_width(2)
+            context.new_path()  # Texts leave a point behind.
+            for row in rows:
+                across = left + width * (row["pass"] - 1) / max(passes - 1, 1)
+                context.line_to(across, down(row[field]))
+            context.stroke()
+            context.arc(across, down(now[field]), 4, 0, 2 * math.pi)
+            context.fill()
+            y = top + height + 48
+            context.rectangle(x, y - 5, 16, 3)
+            context.fill()
+            label = f"{name}: {now[field]:.5f}".replace(".", ",")
+            self.text(context, label, x + 22, y, INK)
+            x += 60 + context.text_extents(label).x_advance
+        note = "Erro médio ao prever a mistura de nota e resultado. Menor é melhor."
+        self.text(context, note, left, top + height + 74, FAINT)
 
     def draw_collection(self, context):
         """How the collection of training samples is going."""
@@ -551,7 +636,7 @@ def main():
         "match",
         type=pathlib.Path,
         nargs="?",
-        help="folder with games.pgn; by default, the latest one in matches/",
+        help="folder to follow; by default, the latest one in matches/",
     )
     os.nice(19)  # The games always come first.
     Window(parser.parse_args().match).show_all()

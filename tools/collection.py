@@ -34,16 +34,19 @@ class Collection:
         return max(left - last, 0)
 
 
-def read(text):
-    """The state of the run from its progress.jsonl, or `None` if it is empty."""
-    batches = {}
+def json_lines(text):
+    """The objects in a file that may still be growing."""
     for line in text.splitlines():
         try:
-            batch = json.loads(line)
-            # A batch that was played again replaces the first one.
-            batches[batch["first"]] = batch
-        except (ValueError, TypeError, KeyError):  # E.g. half a line.
+            yield json.loads(line)
+        except ValueError:  # Half a line.
             continue
+
+
+def read(text):
+    """The state of the run from its progress.jsonl, or `None` if it is empty."""
+    # A batch that was played again replaces the first one.
+    batches = {batch["first"]: batch for batch in json_lines(text)}
     if not batches:
         return None
     rows = list(batches.values())
