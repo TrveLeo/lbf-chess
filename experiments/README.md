@@ -11,7 +11,7 @@ Cada pasta guarda um experimento: a pergunta, a configuração e o resultado, se
 | [killers-e-history](killers-e-history/) | Juntos são melhores que separados? | Superam a base: +77 Elo (48 a 106) em 360 partidas. Contra o history sozinho, não houve o ganho procurado: linha abaixo |
 | [killers-e-history-decisao](killers-e-history-decisao/) | Vale somar killer moves ao history? | Não: +1 Elo (−6 a +8) em 5.119 partidas. A versão 1.1 recebe só o history |
 | [lmr](lmr/) | Pensar menos nos lances que parecem ruins ajuda? | Sim: +92 Elo (60 a 126) em 365 partidas. A versão 1.2 recebe o LMR |
-| [qis](qis/) | Uma ordenação inspirada em física quântica ajuda? | Em andamento |
+| [qis](qis/) | Uma ordenação inspirada em física quântica ajuda? | Não: em 1.993 posições, não ordena melhor que a última nota de uma busca rasa, e as notas custam mais do que uma ordem perfeita economiza. Encerrado sem partidas |
 
 ## Como funciona
 

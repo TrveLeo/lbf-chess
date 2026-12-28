@@ -79,9 +79,51 @@ Para repetir:
 cargo run --release --example root_order -- 1000 100 4 9 101 > ajuste.jsonl
 tools/root_orders.py tune ajuste.jsonl settings.json
 cargo run --release --example root_order -- 2000 300 4 9 202 > decisao.jsonl
-tools/root_orders.py compare decisao.jsonl settings.json
+tools/root_orders.py compare decisao.jsonl settings.json --chart ranks.png
 ```
 
 ## Resultado
 
-*Em andamento.*
+**Não funcionou.** O QIS não passou em nenhuma das duas exigências, medidas em 1.993 posições (das 2.000, saem as que têm mate forçado). O experimento termina aqui, sem partidas.
+
+![Lugar médio do melhor lance em cada método](ranks.png)
+
+### 1. Ordena melhor? Não
+
+| Método | Lugar médio do melhor lance | Vantagem do QIS, em lugares |
+|---|---|---|
+| Última nota | 2,71 | −0,05 (−0,10 a +0,01) |
+| Penalização | 2,72 | −0,04 (−0,08 a +0,01) |
+| Média | 2,75 | −0,01 (−0,02 a +0,00) |
+| **QIS** | **2,75** | |
+| QIS sem interferência | 2,76 | +0,00 (−0,00 a +0,01) |
+| QIS com os valores do piloto | 2,83 | +0,07 (+0,01 a +0,14) |
+| QIS invertido | 3,07 | +0,32 (+0,21 a +0,42) |
+| Versão atual | 6,57 | +3,81 (+3,46 a +4,17) |
+
+O QIS só supera a versão atual, entre os cinco métodos da regra. Essa vantagem vem das notas, não da fórmula: ordenar só pela última nota consegue o mesmo.
+
+### 2. Vale o custo? Não
+
+| Em 300 posições | Parte da busca funda |
+|---|---|
+| O que as notas custam | 17,4% (16,3% a 18,6%) |
+| O que uma ordem perfeita economiza | 1,1% (0,0% a 2,2%) |
+
+Os dados completos estão em [result.json](result.json).
+
+## Por quê
+
+**A interferência não trouxe informação.** O teste mais direto é comparar o QIS com a mesma fórmula sem interferência: a diferença é de 0,002 lugar, com margem de 0,003. O próprio ajuste já tinha reduzido o papel dela, ao escolher a menor temperatura disponível. Com ela, a fórmula quase repete a ordem das notas.
+
+**A divergência não ajudou em nenhuma direção.** Penalizar o lance incerto não superou a última nota, e dar prioridade a ele piorou a ordem.
+
+**A ordem na posição atual vale pouco.** A engine já começa pelo melhor lance da etapa anterior, que em 55% das posições é também o melhor da busca funda. Os outros precisam ser conferidos de qualquer jeito, em qualquer ordem. Por isso nem uma ordem perfeita compensa o custo das notas.
+
+## Limites
+
+- O teste mostra que o QIS, como definido aqui, não melhora a ordem dos lances na posição atual. Não diz nada sobre computação quântica de verdade.
+- As notas vêm de buscas de 3 e 4 meios-lances. Outra fonte de notas, ou outra profundidade, não foi testada.
+- A resposta certa é a de uma busca mais funda da própria engine, que também erra.
+- A economia foi medida na última etapa da busca, com 9 meios-lances. A LBF Chess não encurta os lances da posição atual. Em uma engine que encurte, a ordem deles pode valer mais.
+- Usar a ideia dentro da árvore de busca seria outro experimento. Lá as notas custariam ainda mais, porque seriam necessárias em cada posição.

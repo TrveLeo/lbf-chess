@@ -192,6 +192,43 @@ def cost(positions):
     return report
 
 
+def draw(report, path):
+    """Average rank of each method. Chart text is in Portuguese."""
+    import matplotlib.pyplot as plt
+
+    import plot
+
+    names = {
+        "current": "Versão atual",
+        "last score": "Última nota",
+        "mean": "Média",
+        "penalty": "Penalização",
+        "no interference": "QIS sem interferência",
+        "QIS": "QIS",
+        "QIS, pilot values": "QIS, valores do piloto",
+        "QIS reversed": "QIS invertido",
+    }
+    rows = sorted(report["methods"].items(), key=lambda row: -row[1]["mean_rank"])
+    figure, axes = plt.subplots(figsize=(8, 4.5), dpi=150, layout="constrained")
+    title = "Em que lugar da fila fica o melhor lance"
+    axes.set_title(f"{title}\n", loc="left", color=plot.INK, fontsize=13, weight="bold")
+    count = f"{report['positions']:,}".replace(",", ".")
+    subtitle = f"Média em {count} posições, com intervalo de 95%. Menor é melhor."
+    axes.text(0, 1.03, subtitle, transform=axes.transAxes, color=plot.MUTED, fontsize=10)
+    for place, (name, row) in enumerate(rows):
+        value, margin = row["mean_rank"], row["mean_rank_margin"]
+        color = plot.LINE if name == report["candidate"] else "#b9bec5"
+        axes.barh(place, value, height=0.55, color=color)
+        axes.plot([value - margin, value + margin], [place, place], color=plot.INK, linewidth=1)
+        label = f"{value:.2f}".replace(".", ",")
+        axes.text(value + margin + 0.08, place, label, va="center", color=plot.INK)
+    axes.set_yticks(range(len(rows)), [names[name] for name, _ in rows], color=plot.INK)
+    axes.set_xticks([])
+    axes.tick_params(length=0)
+    axes.spines[:].set_visible(False)
+    plot.save(figure, path)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     commands = parser.add_subparsers(dest="command", required=True)
@@ -200,6 +237,7 @@ def main():
         command.add_argument("data", type=pathlib.Path)
         command.add_argument("settings", type=pathlib.Path)
     commands.choices["compare"].add_argument("--candidate", default="QIS")
+    commands.choices["compare"].add_argument("--chart", type=pathlib.Path)
     args = parser.parse_args()
     positions = read(args.data)
     if args.command == "tune":
@@ -210,6 +248,8 @@ def main():
         report = compare(positions, chosen, args.candidate)
         report["cost"] = cost(positions)
         print(json.dumps(report, indent=2))
+        if args.chart:
+            draw(report, args.chart)
 
 
 if __name__ == "__main__":

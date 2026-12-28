@@ -1,0 +1,106 @@
+{
+  "positions": 1993,
+  "candidate": "QIS",
+  "methods": {
+    "current": {
+      "settings": {
+        "first": 3
+      },
+      "mean_rank": 6.566,
+      "mean_rank_margin": 0.403,
+      "best_move_in_first_3": 0.633,
+      "candidate_ahead_by": 3.811,
+      "candidate_ahead_by_margin": 0.354
+    },
+    "last score": {
+      "settings": {
+        "first": 3
+      },
+      "mean_rank": 2.709,
+      "mean_rank_margin": 0.158,
+      "best_move_in_first_3": 0.822,
+      "candidate_ahead_by": -0.046,
+      "candidate_ahead_by_margin": 0.055
+    },
+    "mean": {
+      "settings": {
+        "temperature": 10,
+        "first": 3
+      },
+      "mean_rank": 2.747,
+      "mean_rank_margin": 0.163,
+      "best_move_in_first_3": 0.814,
+      "candidate_ahead_by": -0.008,
+      "candidate_ahead_by_margin": 0.01
+    },
+    "penalty": {
+      "settings": {
+        "weight": -0.25,
+        "relative": false,
+        "first": 3
+      },
+      "mean_rank": 2.717,
+      "mean_rank_margin": 0.159,
+      "best_move_in_first_3": 0.816,
+      "candidate_ahead_by": -0.038,
+      "candidate_ahead_by_margin": 0.043
+    },
+    "no interference": {
+      "settings": {
+        "temperature": 5,
+        "first": 3
+      },
+      "mean_rank": 2.756,
+      "mean_rank_margin": 0.164,
+      "best_move_in_first_3": 0.813,
+      "candidate_ahead_by": 0.002,
+      "candidate_ahead_by_margin": 0.003
+    },
+    "QIS": {
+      "settings": {
+        "temperature": 5,
+        "delta": 150,
+        "relative": false,
+        "first": 3
+      },
+      "mean_rank": 2.755,
+      "mean_rank_margin": 0.164,
+      "best_move_in_first_3": 0.814
+    },
+    "QIS, pilot values": {
+      "settings": {
+        "temperature": 100,
+        "delta": 150,
+        "relative": false,
+        "first": 3
+      },
+      "mean_rank": 2.827,
+      "mean_rank_margin": 0.173,
+      "best_move_in_first_3": 0.812,
+      "candidate_ahead_by": 0.072,
+      "candidate_ahead_by_margin": 0.067
+    },
+    "QIS reversed": {
+      "settings": {
+        "temperature": 5,
+        "delta": 150,
+        "relative": false,
+        "first": 3
+      },
+      "mean_rank": 3.071,
+      "mean_rank_margin": 0.187,
+      "best_move_in_first_3": 0.783,
+      "candidate_ahead_by": 0.317,
+      "candidate_ahead_by_margin": 0.107
+    }
+  },
+  "cost": {
+    "positions": 300,
+    "scouting_costs": 0.1744,
+    "scouting_costs_margin": 0.0114,
+    "perfect_order_saves": 0.011,
+    "perfect_order_saves_margin": 0.0109,
+    "last_score_saves": -0.0511,
+    "last_score_saves_margin": 0.0282
+  }
+}
