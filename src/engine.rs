@@ -28,6 +28,7 @@ impl Default for Techniques {
     fn default() -> Techniques {
         Techniques {
             history: true,
+            lmr: true,
             ..Techniques::NONE
         }
     }
