@@ -1,0 +1,55 @@
+[Event "Bispos de cores opostas, dois peões a mais"]
+[Site "?"]
+[Round "1"]
+[White "?"]
+[Black "?"]
+[Result "*"]
+[SetUp "1"]
+[FEN "8/5pk1/4b1p1/7p/P1P4P/6P1/3B1PK1/8 w - - 0 1"]
+
+*
+
+[Event "Torre e bispo contra torre e cavalo"]
+[Site "?"]
+[Round "2"]
+[White "?"]
+[Black "?"]
+[Result "*"]
+[SetUp "1"]
+[FEN "2r3k1/p4ppp/1p2pn2/8/1PP5/1B2P3/P4PPP/3R2K1 w - - 0 1"]
+
+*
+
+[Event "Cavalo contra bispo mau"]
+[Site "?"]
+[Round "3"]
+[White "?"]
+[Black "?"]
+[Result "*"]
+[SetUp "1"]
+[FEN "8/1p2k2p/p1b1p1p1/3pPp1P/1P1N1P2/P1K3P1/8/8 w - - 0 1"]
+
+*
+
+[Event "Damas, um peão a mais"]
+[Site "?"]
+[Round "4"]
+[White "?"]
+[Black "?"]
+[Result "*"]
+[SetUp "1"]
+[FEN "6k1/1p3pp1/2q4p/8/1P6/P3Q2P/5PP1/6K1 w - - 0 1"]
+
+*
+
+[Event "Torres, um peão a mais"]
+[Site "?"]
+[Round "5"]
+[White "?"]
+[Black "?"]
+[Result "*"]
+[SetUp "1"]
+[FEN "6k1/1p3pp1/p6p/2r5/P1P5/1P2R2P/5PP1/6K1 w - - 0 1"]
+
+*
+

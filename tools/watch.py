@@ -154,6 +154,7 @@ class Window(Gtk.Window):
         self.match = match
         self.shown = None
         self.tags, self.steps, self.index = {}, [], -1
+        self.start = replay.START
         self.status, self.place = ("", ""), ("", "")
         self.folder, self.log_size = None, None
         self.history, self.new_engine = [], ""
@@ -210,9 +211,10 @@ class Window(Gtk.Window):
             return False
         self.tags, self.shown = found
         self.place = self.find_place()
+        self.start = replay.start(self.shown)[0]
         try:
             self.steps = replay.steps(self.shown)
-        except (ValueError, AttributeError):  # E.g. does not start from move 1.
+        except (ValueError, AttributeError):  # E.g. a move that is not legal.
             self.steps = []
         self.index = -1
         return bool(self.steps)
@@ -278,7 +280,7 @@ class Window(Gtk.Window):
             self.draw_training(context)
             return
         step = self.steps[self.index] if 0 <= self.index < len(self.steps) else None
-        board = step.board if step else replay.START
+        board = step.board if step else self.start
         self.draw_board(context, board, step.squares if step else ())
         # Opening moves have no score; the bar keeps the last one known.
         scores = [s.score for s in self.steps[: self.index + 1] if s.score is not None]

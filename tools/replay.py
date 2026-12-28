@@ -117,10 +117,20 @@ def judgement(comment):
     return -score if sign == "-" else score, float(seconds)
 
 
+def start(game):
+    """The first board of a game, given its PGN text, and if White moves first."""
+    found = re.search(r'(?m)^\[FEN "(\S+) ([wb]) ', game)
+    if not found:
+        return START, True
+    ranks = re.sub(r"\d", lambda empty: "." * int(empty[0]), found[1]).split("/")
+    return "".join(reversed(ranks)), found[2] == "w"
+
+
 def steps(game):
     """All the moves of a game, given its PGN text."""
     moves = game.split("\n\n", 1)[1]
-    board, white, result = START, True, []
+    board, white = start(game)
+    result = []
     for move, comment in PLAYED.findall(moves):
         board, squares = play(board, white, move)
         score, seconds = judgement(comment)

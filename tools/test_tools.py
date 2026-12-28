@@ -207,6 +207,13 @@ class Replaying(unittest.TestCase):
         self.assertEqual(scores, [None, 0.1, -0.2])
         self.assertEqual(steps[9].score, float("inf"))
 
+    def test_games_may_start_from_any_position(self):
+        game = '[Event "x"]\n[FEN "4k3/8/8/8/8/8/6p1/R3K3 b Q - 0 1"]\n\n'
+        steps = replay.steps(game + "1... g1=Q+ {-5.00/9 0.1s} 2. Kd2 {-5.00/9 0.1s} 0-1\n")
+        self.assertEqual(steps[0].board[:8], "R...K.q.")
+        self.assertEqual(steps[0].score, 5.0)
+        self.assertEqual(steps[1].squares, (4, 11))
+
     def test_pinned_pieces_are_not_mistaken(self):
         # The knight on c3 is pinned by the bishop, so only the other can move.
         steps = self.follow(
