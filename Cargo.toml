@@ -14,3 +14,8 @@ opt-level = 3
 
 [dev-dependencies]
 cozy-chess = "0.3.4"
+
+# Has tests of its own.
+[[example]]
+name = "train"
+test = true
