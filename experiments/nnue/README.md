@@ -117,12 +117,37 @@ Usar notas do Stockfish seria outro experimento, com registro próprio.
 
 ## Resultado
 
-*A preencher depois das partidas.*
+### Primeira geração
+
+**Funcionou.** O teste aceitou +10 Elo depois de 208 partidas, em 10 minutos. Pela regra acima, a rede entra na engine, na versão 1.3.
+
+| Vitórias | Empates | Derrotas | Elo (intervalo de 95%) |
+|---|---|---|---|
+| 158 | 30 | 20 | +278 (232 a 334) |
+
+Nenhuma partida terminou por travamento, lance ilegal ou tempo.
+
+![Diferença de força estimada ao longo das partidas](elo.png)
+
+![Evidência acumulada no teste SPRT](sprt.png)
+
+Os dados completos estão em [result.json](result.json).
+
+### Segunda geração
+
+*A preencher.*
 
 ## Por quê
 
-*A preencher: erro nas partidas separadas, posições por segundo e distância.*
+**A engine enxerga menos longe e joga muito melhor.** Nas partidas, com o mesmo tempo, a engine com a rede olhou 7,39 meios-lances à frente por jogada, em média, contra 7,99 do adversário. A conta usa os 40 primeiros lances de cada lado, sem os de abertura nem as buscas que acharam mate.
+
+Nos experimentos anteriores, o ganho veio de calcular mais longe. Aqui, veio de julgar melhor o que se calcula, como dizia a hipótese: o ganho cobriu com folga o custo da rede.
 
 ## Limites
 
-*A preencher: o que este resultado não permite concluir.*
+- O teste para assim que decide, então a estimativa de Elo tende a exagerar um pouco. Com 208 partidas, a margem é larga.
+- A avaliação anterior era simples, com valores escolhidos à mão. Contra uma avaliação mais elaborada, o ganho seria menor.
+- As duas engines vêm da mesma família: a rede aprendeu com partidas da adversária. Contra engines diferentes, o ganho pode ser outro.
+- O +278 é contra a versão 1.2 e não pode ser somado aos ganhos anteriores para comparar com a 1.0: isso precisa de um teste direto, previsto para o fim.
+- A rede ainda erra. Em uma posição de uma partida contra o autor do projeto (`r4k1r/pppq1ppp/2nb4/1B1p2B1/3P2n1/2P4P/PP3PP1/RN1QR1K1 b - - 0 12`), ela escolhe 12...Bh2+, como a versão 1.2, quando o certo é 12...Nxf2.
+- O resultado vale para a LBF Chess neste ritmo de jogo.
