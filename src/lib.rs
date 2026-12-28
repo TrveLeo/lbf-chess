@@ -11,6 +11,7 @@ pub mod movegen;
 pub mod ordering;
 pub mod perft;
 pub mod position;
+pub mod sample;
 pub mod san;
 pub mod search;
 pub mod table;
