@@ -54,8 +54,36 @@ Antes do teste, 200 partidas rápidas não mostraram nenhum defeito.
 
 ## Resultado
 
-*A preencher depois das partidas.*
+**A regra entra.** O teste aceitou 0 Elo depois de 1.666 partidas, em 1 hora e 35 minutos. Pela regra de decisão acima, ela entra na próxima versão.
+
+| Vitórias | Empates | Derrotas | Elo (intervalo de 95%) |
+|---|---|---|---|
+| 598 | 502 | 566 | +7 (−6 a 19) |
+
+Nenhuma partida terminou por travamento, lance ilegal ou tempo.
+
+![Diferença de força estimada ao longo das partidas](elo.png)
+
+![Evidência acumulada no teste SPRT](sprt.png)
+
+Os dados completos estão em [result.json](result.json).
+
+## O que se vê nas partidas
+
+Em 372 das 1.666 partidas, um lado ficou com peças contra um rei sozinho, sem peões no tabuleiro, em um final ganho:
+
+| Quem tinha as peças | Ganhou | Empatou pelos 50 lances |
+|---|---|---|
+| Com a regra | 185 | 0 |
+| Versão 1.3.1 | 173 | 14 |
+
+Ficaram fora da tabela 30 partidas, 15 de cada lado, em que o rei sozinho capturou a última peça, e 2 da versão 1.3.1 com dois cavalos, um mate que não pode ser forçado.
+
+O defeito sumiu, mas ele só custava meio ponto em 14 partidas. Por isso o efeito na força é pequeno, como dizia a hipótese.
 
 ## Limites
 
-*A preencher.*
+- **O teste não mostra ganho de força.** O intervalo inclui o zero. O que ele diz é que não há sinal de que a regra piore a engine.
+- A regra só vale sem peões no tabuleiro. Com peões, a rede continua decidindo.
+- Durante parte do teste, outros programas analisaram partidas em núcleos do processador que as engines não usavam. Isso atinge os dois lados por igual.
+- O resultado vale para a LBF Chess neste ritmo de jogo.

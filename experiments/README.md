@@ -15,7 +15,7 @@ Cada pasta guarda um experimento: a pergunta, a configuração e o resultado, se
 | [nnue](nnue/) | Uma rede neural pequena avalia melhor que as nossas tabelas? | Primeira rede: sim, +278 Elo (232 a 334) em 208 partidas. Em andamento: próximas gerações |
 | [fases-do-jogo](fases-do-jogo/) | Em que fase do jogo a LBF Chess mais perde para o Stockfish? | Em todas: 0 de 10 pontos nas aberturas, 2 de 10 em finais iguais e 2 de 10 em finais com vantagem das brancas. Revelou um defeito com repetição de posições |
 | [repeticao](repeticao/) | A engine pode parar de empatar partidas ganhas por repetição? | Sim: não piora a engine, e, com ela, nenhuma grande vantagem acabou em repetição. Entra na versão 1.3.1 |
-| [rei-sozinho](rei-sozinho/) | A engine pode aprender a dar mate em um rei sozinho? | Em andamento |
+| [rei-sozinho](rei-sozinho/) | A engine pode aprender a dar mate em um rei sozinho? | Sim: a versão anterior deixou de ganhar 14 finais ganhos, e a regra, nenhum. Não piora a engine; o ganho de força, se houver, é pequeno. Entra na próxima versão |
 
 ## Como funciona
 
