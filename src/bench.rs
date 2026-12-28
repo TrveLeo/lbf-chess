@@ -59,7 +59,12 @@ mod tests {
             ..version_1_1
         };
         assert_eq!(bench(engine::DEFAULT_HASH, version_1_2), 385_200);
-        assert_eq!(version_1_2, Techniques::default());
+        let version_1_3 = Techniques {
+            nnue: true,
+            ..version_1_2
+        };
+        assert_eq!(bench(engine::DEFAULT_HASH, version_1_3), 338_168);
+        assert_eq!(version_1_3, Techniques::default());
     }
 
     #[test]
