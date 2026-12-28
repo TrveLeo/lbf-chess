@@ -60,5 +60,5 @@ Nem todos eram vitórias perdidas: em vários, o outro lado tinha xeque perpétu
 ## Limites
 
 - O teste perguntava se a correção piora a engine, e a resposta é que não há sinal disso. Ele não foi feito para medir o ganho: como para assim que decide, a estimativa de +20 tende a exagerar, e o intervalo quase encosta em zero.
-- **Resta um defeito parecido.** A engine corrigida ainda deixou escapar finais ganhos pela regra dos 50 lances, como dois bispos contra rei. A causa provável é que ela para de calcular assim que vê uma nota de mate, mesmo quando a nota vem da tabela. Isso será tratado à parte.
+- **Resta um defeito parecido.** A engine corrigida ainda deixou escapar finais ganhos pela regra dos 50 lances, como dois bispos contra rei. A causa é outra: nesses finais, a rede dá quase a mesma nota para qualquer posição, e a engine não sabe como avançar. Isso é tratado no experimento [rei-sozinho](../rei-sozinho/).
 - O resultado vale para a LBF Chess neste ritmo de jogo.

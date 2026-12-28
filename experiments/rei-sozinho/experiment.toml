@@ -1,0 +1,20 @@
+[new]
+name = "com a regra"
+revision = "7a7215082e38c48bd3994f39510f123681e8a038"
+options = { LoneKing = true }
+
+[base]
+name = "1.3.1"
+revision = "0a47fbef33b1f6a26783da9434d6924f1812030d"
+
+[test]
+tc = "5+0.05"   # segundos por lado + segundos por lance
+hash = 16       # MB por engine
+seed = 9        # sorteio das aberturas
+
+[sprt]
+elo0 = -10
+elo1 = 0
+alpha = 0.05
+beta = 0.05
+max_games = 10000
