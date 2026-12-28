@@ -76,7 +76,9 @@ def draw(pairs, sprt, folder):
         top = max(elo1, *(row[3] for row in settled))
         axes.set_ylim(bottom - 0.1 * (top - bottom), top + 0.1 * (top - bottom))
         axes.set_xlim(0, games[-1])
-        reference(axes, 0, "Forças iguais")
+        # Below the zero line when the estimate ends just above it.
+        close_above = 0 <= value[-1] < (top - bottom) / 10
+        reference(axes, 0, "Forças iguais", below=close_above)
         save(figure, folder / "elo.png")
 
     lower, upper = stats.sprt_bounds(sprt["alpha"], sprt["beta"])
