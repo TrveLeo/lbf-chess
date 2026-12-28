@@ -29,7 +29,7 @@ ENDGAME = 6  # Pieces left, without kings and pawns.
 # decided positions stay out of the averages.
 CONTESTED = 10, 90
 LOST = 25  # A side below this chance, until the end, has lost its way.
-ERRORS = {"mistake", "blunder"}
+ERRORS = {"mistake", "missed", "blunder"}
 WORST = 10
 SAMPLES = 1000
 

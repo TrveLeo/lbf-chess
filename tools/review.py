@@ -46,6 +46,10 @@ CLASSES = [(0.02, "excellent"), (0.05, "good"), (0.10, "inaccuracy"), (0.20, "mi
 ONLY_MOVE = 0.10  # The second best move gives away at least this much.
 WON = 0.90  # From here on, a sacrifice is not brilliant: many moves win.
 SACRIFICE = 2  # Pawns.
+# A chance is missed when the other side has just given away this much of its
+# own, the player could get this far, does not, and still is not losing. Out of
+# 100, like the numbers in the page.
+GIFT, CHANCE, NOT_LOST = 5, 65, 35
 LINE = 6  # Moves of the engine's line to show.
 
 
@@ -340,6 +344,19 @@ def judge(move, previous, choices, after, forced=None):
     return "blunder", loss
 
 
+def mark_missed(rows, moves):
+    """Tells missed chances from the other mistakes and blunders."""
+    for index in range(1, len(rows)):
+        row, before = rows[index], rows[index - 1]
+        if row["label"] not in ("mistake", "blunder"):
+            continue
+        sides = [before["share"], row["share"]]
+        if not moves[index].white:
+            sides = [100 - side for side in sides]
+        if before["loss"] >= GIFT and sides[0] >= CHANCE and sides[1] >= NOT_LOST:
+            row["label"] = "missed"
+
+
 def score_text(choice):
     if choice.mate is not None:
         sign = "" if choice.score > 0 else "−"
@@ -411,6 +428,7 @@ def opinions(game, moves, positions, forced=None):
                 "bestScore": texts[index],
             }
         )
+    mark_missed(rows, moves)
     return {
         "startShare": round(100 * replay.white_share(scores[0]), 1),
         "startScore": texts[0],
@@ -483,7 +501,11 @@ def saved(path, source, game):
     moves = read_moves(game)
     played = [move.san for move in moves]
     same = data.get("source") == source and [m["san"] for m in data["moves"]] == played
-    return add_own_views(data, moves) if same else None
+    if not same:
+        return None
+    for view in [data, *data.get("also", [])]:
+        mark_missed(view["moves"], moves)  # Pages from before this class existed.
+    return add_own_views(data, moves)
 
 
 def describe(engine, nodes):

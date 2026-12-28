@@ -72,6 +72,7 @@ LABELS = {
     "forced": ("→", "Único possível", (0.42, 0.42, 0.40)),
     "inaccuracy": ("?!", "Imprecisão", (0.60, 0.42, 0.0)),
     "mistake": ("?", "Erro", (0.72, 0.33, 0.10)),
+    "missed": ("✕", "Chance perdida", (0.66, 0.20, 0.43)),
     "blunder": ("??", "Capivarada", (0.75, 0.18, 0.18)),
 }
 STOPPED = 60  # Seconds without a new game that mean the collection stopped.

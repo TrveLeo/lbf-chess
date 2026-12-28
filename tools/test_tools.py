@@ -239,6 +239,23 @@ class Reviewing(unittest.TestCase):
             review.add_analysts(data, game, [], args)
             self.assertEqual(data["also"], [])
 
+    def test_a_chance_is_missed_only_after_a_gift(self):
+        moves = [argparse.Namespace(white=index % 2 == 0) for index in range(2)]
+        for label, gift, before, after, expected in (
+            ("mistake", 9, 30, 46, "missed"),  # Black could win, and is still level.
+            ("blunder", 19, 28, 54, "missed"),
+            ("mistake", 0, 30, 46, "mistake"),  # White had not erred.
+            ("mistake", 9, 50, 64, "mistake"),  # There was not much to win.
+            ("blunder", 19, 28, 90, "blunder"),  # Now Black is the one who loses.
+            ("inaccuracy", 9, 30, 37, "inaccuracy"),
+        ):
+            rows = [
+                {"label": "mistake", "loss": gift, "share": before},
+                {"label": label, "loss": after - before, "share": after},
+            ]
+            review.mark_missed(rows, moves)
+            self.assertEqual([row["label"] for row in rows], ["mistake", expected])
+
     def test_names_cannot_break_the_page(self):
         game = '[Event "?"]\n[Result "*"]\n\n1. e4 *\n'
         choice = review.Choice(0.3, None, ["e2e4"])
