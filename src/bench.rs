@@ -44,9 +44,11 @@ mod tests {
     use super::*;
 
     /// Techniques must not change the engine while they are off, so these
-    /// totals only change when a version adopts a technique.
+    /// totals only change when a version adopts a technique, or a new network:
+    /// the engine has only the latest one, so versions 1.3.0 to 1.3.2, which
+    /// used the first, are no longer here.
     #[test]
-    fn each_version_can_be_reproduced() {
+    fn each_technique_keeps_its_total() {
         let version_1_0 = Techniques::NONE;
         assert_eq!(bench(engine::DEFAULT_HASH, version_1_0), 942_344);
         let version_1_1 = Techniques {
@@ -59,22 +61,22 @@ mod tests {
             ..version_1_1
         };
         assert_eq!(bench(engine::DEFAULT_HASH, version_1_2), 385_200);
-        let version_1_3 = Techniques {
+        let network = Techniques {
             nnue: true,
             ..version_1_2
         };
-        assert_eq!(bench(engine::DEFAULT_HASH, version_1_3), 338_168);
-        let version_1_3_1 = Techniques {
+        assert_eq!(bench(engine::DEFAULT_HASH, network), 253_734);
+        let repetition = Techniques {
             repetition: true,
-            ..version_1_3
+            ..network
         };
-        assert_eq!(bench(engine::DEFAULT_HASH, version_1_3_1), 338_154);
-        let version_1_3_2 = Techniques {
+        assert_eq!(bench(engine::DEFAULT_HASH, repetition), 253_764);
+        let lone_king = Techniques {
             lone_king: true,
-            ..version_1_3_1
+            ..repetition
         };
-        assert_eq!(bench(engine::DEFAULT_HASH, version_1_3_2), 338_111);
-        assert_eq!(version_1_3_2, Techniques::default());
+        assert_eq!(bench(engine::DEFAULT_HASH, lone_king), 253_718);
+        assert_eq!(lone_king, Techniques::default());
     }
 
     #[test]
