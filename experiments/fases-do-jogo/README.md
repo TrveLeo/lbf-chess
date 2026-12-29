@@ -110,6 +110,35 @@ A causa é a tabela de transposição, a memória de posições já analisadas. 
 
 O defeito custou meio ponto aqui e pode ter custado em outras partidas. Corrigir muda a engine, então será um passo à parte, com teste próprio.
 
+## Repetição com a versão 1.4.0
+
+Em 29 de dezembro de 2026, as mesmas 30 partidas foram jogadas pela versão 1.4.0, nas mesmas condições. Entre as duas versões entraram a correção das [repetições](../repeticao/), a regra de [mate em rei sozinho](../rei-sozinho/) e a [segunda rede](../nnue/).
+
+| Confronto | Vitórias | Empates | Derrotas | Pontos da 1.4.0 | Pontos da 1.3.0 |
+|---|---|---|---|---|---|
+| Aberturas conhecidas | 0 | 0 | 10 | 0 de 10 | 0 de 10 |
+| Finais equilibrados | 0 | 3 | 7 | 1,5 de 10 | 2 de 10 |
+| Finais com vantagem das brancas | 1 | 2 | 7 | 2 de 10 | 2 de 10 |
+
+Nenhuma partida terminou por travamento, lance ilegal ou tempo. O que mudou em cada final, da 1.3.0 para a 1.4.0:
+
+| Final | LBF de brancas | LBF de pretas |
+|---|---|---|
+| Torres | Empate, igual | De empate para derrota |
+| Damas | De empate para derrota | De empate para derrota |
+| Cavalos | Derrota, igual | De derrota para empate |
+| Bispos de cores opostas | Derrota, igual | De derrota para empate |
+| Bispo contra cavalo | Derrota, igual | Derrota, igual |
+| Bispos de cores opostas, dois peões a mais | Empate, igual | Derrota, igual |
+| Torre e bispo contra torre e cavalo | Derrota, igual | Derrota, igual |
+| Cavalo contra bispo mau | De empate para derrota | Derrota, igual |
+| Damas, um peão a mais | Empate, igual | Derrota, igual |
+| Torres, um peão a mais | De empate para vitória | Derrota, igual |
+
+- **O placar não mudou:** 3,5 pontos contra 4, em 30 partidas, é uma diferença que o acaso explica. A 1.4.0 é bem mais forte que a versão anterior a ela, mas o Stockfish está tão acima que este confronto quase não mostra isso.
+- **A vitória veio no final de torres com um peão a mais**, o mesmo que a 1.3.0 deixou empatar pela repetição escondida.
+- **A ideia de que ela segura finais de torres e damas não se confirmou:** dos quatro empates de antes, sobrou um.
+
 ## Limites
 
 - São 10 partidas por confronto e só duas por posição. O quadro por tipo de final é uma pista, não uma conclusão.
