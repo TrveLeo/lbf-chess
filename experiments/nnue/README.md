@@ -198,11 +198,27 @@ Os dados completos estão em [result.json](result.json).
 
 ### Segunda geração
 
-*A preencher.*
+**Funcionou.** O teste aceitou +10 Elo depois de 208 partidas, em 11 minutos. Pela regra acima, a rede entra na engine, na versão 1.4.
+
+| Vitórias | Empates | Derrotas | Elo (intervalo de 95%) |
+|---|---|---|---|
+| 159 | 26 | 23 | +272 (223 a 331) |
+
+Nenhuma partida terminou por travamento, lance ilegal ou tempo.
+
+![Diferença de força estimada ao longo das partidas](geracao-2/elo.png)
+
+![Evidência acumulada no teste SPRT](geracao-2/sprt.png)
+
+Os dados completos estão em [geracao-2/result.json](geracao-2/result.json).
+
+**O ganho foi muito maior que o esperado**, e por isso foi conferido por outro caminho, depois do teste: 200 partidas sem relógio, com as duas versões calculando sempre 6 meios-lances. A segunda rede fez 167 vitórias, 14 empates e 19 derrotas contra a 1.3.2. O ganho, portanto, não vem da velocidade nem do relógio. Essa conferência não faz parte da decisão.
+
+Como na primeira geração, a engine com a rede nova enxerga um pouco menos longe (7,86 meios-lances por jogada, contra 8,07) e joga melhor. Mudaram juntos a quantidade de dados, o esforço por lance, a engine que jogou as partidas e a receita do treino, então não sabemos quanto veio de cada um.
 
 ## Por quê
 
-**A engine enxerga menos longe e joga muito melhor.** Nas partidas, com o mesmo tempo, a engine com a rede olhou 7,39 meios-lances à frente por jogada, em média, contra 7,99 do adversário. A conta usa os 40 primeiros lances de cada lado, sem os de abertura nem as buscas que acharam mate.
+**A engine enxerga menos longe e joga muito melhor.** Nas partidas da primeira geração, com o mesmo tempo, a engine com a rede olhou 7,39 meios-lances à frente por jogada, em média, contra 7,99 do adversário. A conta usa os 40 primeiros lances de cada lado, sem os de abertura nem as buscas que acharam mate.
 
 Nos experimentos anteriores, o ganho veio de calcular mais longe. Aqui, veio de julgar melhor o que se calcula, como dizia a hipótese: o ganho cobriu com folga o custo da rede.
 
@@ -211,6 +227,6 @@ Nos experimentos anteriores, o ganho veio de calcular mais longe. Aqui, veio de 
 - O teste para assim que decide, então a estimativa de Elo tende a exagerar um pouco. Com 208 partidas, a margem é larga.
 - A avaliação anterior era simples, com valores escolhidos à mão. Contra uma avaliação mais elaborada, o ganho seria menor.
 - As duas engines vêm da mesma família: a rede aprendeu com partidas da adversária. Contra engines diferentes, o ganho pode ser outro.
-- O +278 é contra a versão 1.2 e não pode ser somado aos ganhos anteriores para comparar com a 1.0: isso precisa de um teste direto, previsto para o fim.
-- A rede ainda erra. Em uma posição de uma partida contra o autor do projeto (`r4k1r/pppq1ppp/2nb4/1B1p2B1/3P2n1/2P4P/PP3PP1/RN1QR1K1 b - - 0 12`), ela escolhe 12...Bh2+, como a versão 1.2, quando o certo é 12...Nxf2.
+- O +278 é contra a versão 1.2, e o +272, contra a 1.3.2. Eles não podem ser somados entre si nem aos ganhos anteriores para comparar com a 1.0: isso precisa de um teste direto, previsto para o fim.
+- A rede ainda erra. Em uma posição de uma partida contra o autor do projeto (`r4k1r/pppq1ppp/2nb4/1B1p2B1/3P2n1/2P4P/PP3PP1/RN1QR1K1 b - - 0 12`), a primeira rede escolhe 12...Bh2+, como a versão 1.2, quando o certo é 12...Nxf2. A segunda acerta esse lance em 5 segundos.
 - O resultado vale para a LBF Chess neste ritmo de jogo.

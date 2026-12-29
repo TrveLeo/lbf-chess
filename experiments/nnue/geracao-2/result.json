@@ -1,0 +1,69 @@
+{
+  "accepted": "elo1",
+  "elo": 271.7,
+  "elo_95_low": 223.4,
+  "elo_95_high": 330.8,
+  "games": 208,
+  "wins": 159,
+  "draws": 26,
+  "losses": 23,
+  "pairs_by_points": [
+    0,
+    3,
+    22,
+    19,
+    60
+  ],
+  "log_likelihood_ratio": 2.95,
+  "endings": {
+    "normal": 208
+  },
+  "started": "2026-12-29T13:37:27-03:00",
+  "hours": 0.18,
+  "concurrent_games": 4,
+  "engines": [
+    {
+      "name": "segunda rede",
+      "revision": "f5a57aef76a5db5b3e769f659ec40d5051f4d9de",
+      "commit": "f5a57aef76a5db5b3e769f659ec40d5051f4d9de",
+      "options": {},
+      "bench": 253718,
+      "sha256": "eb64aa60bf850503b4e1e2cf12ae25755adf2657dcee9ae2e1fc6cd461f6f35a"
+    },
+    {
+      "name": "1.3.2",
+      "revision": "5f634b6a956afe851b9dc24c7aeb22280d96e638",
+      "commit": "5f634b6a956afe851b9dc24c7aeb22280d96e638",
+      "options": {},
+      "bench": 338111,
+      "sha256": "c4648ca0d7849fc48b2205ac476878cc4d84bedd9e92a8509e339698050cf8f9"
+    }
+  ],
+  "experiment_commit": "85b09c9c6aeb0efb1db587fcf2c439a9122f4714",
+  "openings_sha256": "6cc567fde6f55d3924800895d36d47adb52b380c135f3dba1e385fd715fca211",
+  "compiler": "rustc 1.101.0 (4fe83d837 2026-12-22)",
+  "fastchess": "fastchess alpha 1.8.3 20261107-d7b47e8",
+  "processor": "12th Gen Intel(R) Core(TM) i5-12450H",
+  "config": {
+    "new": {
+      "name": "segunda rede",
+      "revision": "f5a57aef76a5db5b3e769f659ec40d5051f4d9de"
+    },
+    "base": {
+      "name": "1.3.2",
+      "revision": "5f634b6a956afe851b9dc24c7aeb22280d96e638"
+    },
+    "test": {
+      "tc": "5+0.05",
+      "hash": 16,
+      "seed": 10
+    },
+    "sprt": {
+      "elo0": 0,
+      "elo1": 10,
+      "alpha": 0.05,
+      "beta": 0.05,
+      "max_games": 10000
+    }
+  }
+}
