@@ -128,6 +128,36 @@ O treino não muda: o mesmo comando gera a mesma primeira rede. A vantagem dela 
 
 Esperamos um ganho bem menor que o da primeira. As partidas são melhores, mas a rede tem o mesmo tamanho e já aprendeu o mais fácil.
 
+#### Treino e escolha
+
+Escrito depois do treino e antes do teste de força.
+
+**Dados.** As 700.000 partidas levaram 12,9 horas e deram 56.282.227 posições; 2.816.861 delas são das partidas separadas. As brancas venceram 48% das partidas, as pretas 38%, e 14% empataram. Das posições separadas, 4,1% aparecem também no treino (1,4% na primeira geração), o que deixa o erro medido um pouco otimista.
+
+**Escolha do treino.** As seis combinações da primeira geração e uma sétima, a última da tabela, acrescentada porque mais voltas e taxa maior tinham ajudado. O erro é medido nas partidas separadas da nova coleta. As duas colunas não se comparam entre si: a conversão da nota, e com ela a resposta certa, muda um pouco com os dados de treino.
+
+| Taxa de aprendizado | Voltas | Erro, só dados novos | Erro, novos e da primeira geração |
+|---|---|---|---|
+| 0,0005 | 16 | 0,01472 | 0,01459 |
+| 0,001 | 8 | 0,01472 | 0,01457 |
+| 0,001 | 16 | 0,01463 | 0,01449 |
+| 0,001 | 32 | 0,01455 | 0,01441 |
+| 0,002 | 16 | 0,01452 | 0,01438 |
+| 0,004 | 16 | 0,01455 | 0,01438 |
+| **0,002** | **32** | **0,01449** | **0,01434** |
+
+**Qual das duas segue.** A treinada com os dados das duas gerações: fez 511 pontos, contra 489 da outra, em 1.000 partidas rápidas (404 vitórias, 214 empates e 382 derrotas). A diferença de 8 Elo tem margem de 18 para cada lado: escolhe a rede, mas não prova que ela é melhor. O computador saiu da tomada depois de 248 partidas, o que afeta as duas do mesmo jeito. Para repetir o treino:
+
+```
+cargo run --release --example train -- matches/nnue-dados-2 matches/nnue-dados-1 matches/nnue-geracao-2 32 0.002 1
+```
+
+**Verificações da rede escolhida:**
+
+1. **Mesma nota: passou, a menos do arredondamento.** A nota da engine difere da nota do treino em 0,007 peão, em média, e no máximo em 0,045.
+2. **Prevê melhor: passou.** O erro é 0,01434, contra 0,01604 da primeira rede: 11% menor. A diferença é de 0,00170 (intervalo de 95%: 0,00165 a 0,00175).
+3. **Sem defeito: passou.** Nenhuma das 1.000 partidas rápidas terminou por travamento, lance ilegal ou tempo.
+
 ## Regra de decisão
 
 Teste SPRT contra a versão anterior, com o mesmo tempo para os dois lados: 0 contra +10 Elo, 5% de risco de erro para cada lado, limite de 10.000 partidas, 5 segundos por lado mais 0,05 por lance.
