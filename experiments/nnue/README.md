@@ -158,6 +158,25 @@ cargo run --release --example train -- matches/nnue-dados-2 matches/nnue-dados-1
 2. **Prevê melhor: passou.** O erro é 0,01434, contra 0,01604 da primeira rede: 11% menor. A diferença é de 0,00170 (intervalo de 95%: 0,00165 a 0,00175).
 3. **Sem defeito: passou.** Nenhuma das 1.000 partidas rápidas terminou por travamento, lance ilegal ou tempo.
 
+### Terceira geração
+
+Escrito antes de gerar os dados. É a última. A receita é a mesma da segunda, com estas diferenças:
+
+- **Quem joga:** a versão 1.4.0, que usa a segunda rede, dos dois lados. A semente é 103.
+- **Quantidade e esforço:** os mesmos da segunda, 700.000 partidas com 5.000 posições visitadas por lance. Pelo ritmo medido em 1.000 partidas, uns 55 milhões de posições úteis em cerca de 11 horas.
+- **Treino:** começa do zero. São treinadas duas redes: uma só com as partidas novas e outra com as novas e as da segunda geração. As da primeira ficam de fora: vêm da versão 1.2.0, muito mais fraca, e seriam menos de um décimo do total.
+- **Taxa de aprendizado e duração:** três combinações, em torno da que venceu na segunda: 0,002 com 16 e com 32 voltas, e 0,004 com 32. Vale o menor erro nas partidas separadas da nova coleta. Não haverá acréscimos.
+- **Qual das duas segue:** a que fizer mais pontos em 1.000 partidas rápidas entre elas (1 segundo por lado mais 0,01 por lance). Em caso de empate, a que usa só as partidas novas.
+- **Prevê melhor:** a comparação é com a segunda rede, nas partidas separadas da nova coleta. O limite de baixo do intervalo precisa passar de 0,00002, porque uma rede comparada com ela mesma já mostrou vantagem de até 0,00001.
+- **Teste de força:** contra a versão 1.4.0.
+
+```
+git checkout v1.4.0
+cargo run --release --example selfplay -- matches/nnue-dados-3 700000 103
+```
+
+Esperamos um ganho menor que o da segunda. Desta vez não mudam a quantidade de partidas nem o esforço, só a engine que joga, e a rede continua do mesmo tamanho. Dissemos o mesmo da segunda e erramos por muito, então a previsão vale pouco.
+
 ## Regra de decisão
 
 Teste SPRT contra a versão anterior, com o mesmo tempo para os dois lados: 0 contra +10 Elo, 5% de risco de erro para cada lado, limite de 10.000 partidas, 5 segundos por lado mais 0,05 por lance.
@@ -215,6 +234,10 @@ Os dados completos estão em [geracao-2/result.json](geracao-2/result.json).
 **O ganho foi muito maior que o esperado**, e por isso foi conferido por outro caminho, depois do teste: 200 partidas sem relógio, com as duas versões calculando sempre 6 meios-lances. A segunda rede fez 167 vitórias, 14 empates e 19 derrotas contra a 1.3.2. O ganho, portanto, não vem da velocidade nem do relógio. Essa conferência não faz parte da decisão.
 
 Como na primeira geração, a engine com a rede nova enxerga um pouco menos longe (7,86 meios-lances por jogada, contra 8,07) e joga melhor. Mudaram juntos a quantidade de dados, o esforço por lance, a engine que jogou as partidas e a receita do treino, então não sabemos quanto veio de cada um.
+
+### Terceira geração
+
+*A preencher.*
 
 ## Por quê
 
