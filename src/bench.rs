@@ -65,17 +65,17 @@ mod tests {
             nnue: true,
             ..version_1_2
         };
-        assert_eq!(bench(engine::DEFAULT_HASH, network), 253_734);
+        assert_eq!(bench(engine::DEFAULT_HASH, network), 238_548);
         let repetition = Techniques {
             repetition: true,
             ..network
         };
-        assert_eq!(bench(engine::DEFAULT_HASH, repetition), 253_764);
+        assert_eq!(bench(engine::DEFAULT_HASH, repetition), 238_546);
         let lone_king = Techniques {
             lone_king: true,
             ..repetition
         };
-        assert_eq!(bench(engine::DEFAULT_HASH, lone_king), 253_718);
+        assert_eq!(bench(engine::DEFAULT_HASH, lone_king), 238_526);
         assert_eq!(lone_king, Techniques::default());
     }
 
