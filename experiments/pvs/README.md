@@ -46,6 +46,23 @@ Nesta ordem. Nenhuma destas medidas decide se a técnica entra.
 
 Se, na distância 10, o total de posições visitadas não diminuir, o experimento para antes das partidas: não haveria tempo sobrando para enxergar mais longe. O PVS fica disponível, mas desligado.
 
+### O que as medidas deram
+
+Escrito depois das medidas e antes de qualquer partida.
+
+**Conferência: passou.** Com a opção desligada, o `bench` é 222.805; com ela ligada, 165.571. Sem LMR, sem lance nulo, sem tabela e sem histórico, a nota e o lance foram os mesmos da busca comum em 180 posições de meio de jogo, com distâncias de 3 e 5 meios-lances. Nas mesmas posições, com tudo ligado e distância 8, repetir a busca deu o mesmo resultado.
+
+**Contagem: há economia, e o experimento segue.** Total nas 300 posições, em relação à versão 1.6.0:
+
+| Distância | Posições visitadas | Tempo |
+|---|---|---|
+| 8 | 85,3% | 76% |
+| 10 | 82,0% | 83% |
+
+O tempo da distância 8 é menos confiável: a velocidade da engine variou 11% entre as duas medidas. Na distância 10 variou 1%, e o tempo acompanhou a contagem. O tempo foi medido nos quatro núcleos lentos do computador, com partidas rodando nos outros. Uma primeira medida do tempo foi descartada porque dividiu os núcleos com essas partidas; a contagem deu igual nas duas.
+
+Para repetir: `cargo run --release --example measure -- 300 10 22 History+LMR+NNUE+Repetition+NullMove+LoneKing History+LMR+NNUE+Repetition+NullMove+LoneKing+PVS`.
+
 ## Regra de decisão
 
 **Primeiro teste: o PVS dá ganho?** SPRT, 0 contra +10 Elo, 5% de risco de erro para cada lado, limite de 10.000 partidas, 5 segundos por lado mais 0,05 por lance, semente 14.
