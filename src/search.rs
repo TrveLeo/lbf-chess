@@ -95,8 +95,8 @@ fn null_cut(depth: u32) -> u32 {
 ///
 /// `LMR` turns on late move reductions. `REPEAT` takes a position that comes
 /// back for a draw at once, without waiting for the third time. `NULL` turns on
-/// null-move pruning.
-pub fn search<const LMR: bool, const REPEAT: bool, const NULL: bool>(
+/// null-move pruning. `PVS` turns on principal variation search.
+pub fn search<const LMR: bool, const REPEAT: bool, const NULL: bool, const PVS: bool>(
     game: &mut Game,
     limits: &Limits,
     evaluator: &mut impl Evaluator,
@@ -114,7 +114,7 @@ pub fn search<const LMR: bool, const REPEAT: bool, const NULL: bool>(
         line: Vec::new(),
     };
     evaluator.start(game.position());
-    let mut search = Search::<_, _, LMR, REPEAT, NULL> {
+    let mut search = Search::<_, _, LMR, REPEAT, NULL, PVS> {
         game,
         evaluator,
         ordering,
@@ -161,7 +161,7 @@ pub fn search<const LMR: bool, const REPEAT: bool, const NULL: bool>(
     report
 }
 
-struct Search<'a, E, O, const LMR: bool, const REPEAT: bool, const NULL: bool> {
+struct Search<'a, E, O, const LMR: bool, const REPEAT: bool, const NULL: bool, const PVS: bool> {
     game: &'a mut Game,
     evaluator: &'a mut E,
     ordering: &'a mut O,
@@ -176,8 +176,14 @@ struct Search<'a, E, O, const LMR: bool, const REPEAT: bool, const NULL: bool> {
     checking: Option<u32>,
 }
 
-impl<E: Evaluator, O: MoveOrdering, const LMR: bool, const REPEAT: bool, const NULL: bool>
-    Search<'_, E, O, LMR, REPEAT, NULL>
+impl<
+    E: Evaluator,
+    O: MoveOrdering,
+    const LMR: bool,
+    const REPEAT: bool,
+    const NULL: bool,
+    const PVS: bool,
+> Search<'_, E, O, LMR, REPEAT, NULL, PVS>
 {
     fn play(&mut self, mv: Move) {
         self.evaluator.play(self.game.position(), mv);
@@ -380,7 +386,25 @@ impl<E: Evaluator, O: MoveOrdering, const LMR: bool, const REPEAT: bool, const N
                 score = -self.visit(depth, ply + 1, -alpha - 1, -alpha, None, &mut child_line);
                 child_line.clear();
             }
-            if score > alpha && !self.stopped {
+            // Principal variation search: the first move is expected to be the
+            // best, so the others are only asked, at the full distance, whether
+            // they beat it. Where the window is already closed, that is the
+            // same as the full look.
+            let ask_first = PVS && index > 0 && beta - alpha > 1;
+            if ask_first && score > alpha && !self.stopped {
+                score = -self.visit(
+                    depth - 1,
+                    ply + 1,
+                    -alpha - 1,
+                    -alpha,
+                    None,
+                    &mut child_line,
+                );
+                child_line.clear();
+            }
+            // The exact score matters only if it can be between the two limits.
+            let settled = ask_first && score >= beta;
+            if score > alpha && !settled && !self.stopped {
                 score = -self.visit(depth - 1, ply + 1, -beta, -alpha, None, &mut child_line);
             }
             self.take_back();
@@ -432,7 +456,7 @@ mod tests {
     fn run(game: &mut Game, depth: u32) -> Report {
         let stop = AtomicBool::new(false);
         let limits = Limits::depth(depth);
-        search::<false, false, false>(
+        search::<false, false, false, false>(
             game,
             &limits,
             &mut Material,
@@ -507,7 +531,7 @@ mod tests {
             let generated = run(&mut game(fen), 3);
             let stop = AtomicBool::new(false);
             let limits = Limits::depth(3);
-            let sorted = search::<false, false, false>(
+            let sorted = search::<false, false, false, false>(
                 &mut game(fen),
                 &limits,
                 &mut Material,
@@ -528,7 +552,7 @@ mod tests {
         let limits = Limits::depth(6);
         let with = |megabytes| {
             let mut table = Table::new(megabytes);
-            search::<false, false, false>(
+            search::<false, false, false, false>(
                 &mut game(fen),
                 &limits,
                 &mut Material,
@@ -543,7 +567,7 @@ mod tests {
     }
 
     fn run_with_lmr(game: &mut Game, depth: u32) -> Report {
-        search::<true, false, false>(
+        search::<true, false, false, false>(
             game,
             &Limits::depth(depth),
             &mut Material,
@@ -577,7 +601,7 @@ mod tests {
     #[test]
     fn reductions_save_work_and_still_find_tactics() {
         let fen = "4rrk1/pp3ppp/2p5/3p4/3P4/2P5/PP3PPP/R3R1K1 b - - 0 18";
-        let full = search::<false, false, false>(
+        let full = search::<false, false, false, false>(
             &mut game(fen),
             &Limits::depth(5),
             &mut Material,
@@ -605,7 +629,7 @@ mod tests {
     }
 
     fn run_with_null_move(game: &mut Game, depth: u32) -> Report {
-        search::<false, false, true>(
+        search::<false, false, true, false>(
             game,
             &Limits::depth(depth),
             &mut Material,
@@ -619,7 +643,7 @@ mod tests {
     #[test]
     fn null_moves_save_work_and_leave_no_trace() {
         let fen = "4rrk1/pp3ppp/2p5/3p4/3P4/2P5/PP3PPP/R3R1K1 b - - 0 18";
-        let full = search::<false, false, false>(
+        let full = search::<false, false, false, false>(
             &mut game(fen),
             &Limits::depth(6),
             &mut Material,
@@ -661,7 +685,7 @@ mod tests {
         let mut game = game("kbK5/p1p3p1/p1p5/P1P4P/8/8/8/8 b - - 0 1");
         let mut evaluator = Material;
         let beta = evaluator.evaluate(game.position());
-        let mut search = Search::<_, _, false, false, true> {
+        let mut search = Search::<_, _, false, false, true, false> {
             game: &mut game,
             evaluator: &mut evaluator,
             ordering: &mut CapturesFirst,
@@ -681,6 +705,41 @@ mod tests {
         assert!(passing >= beta);
         assert!(!search.wins_a_turn_ahead(depth, 1, beta));
         assert_eq!(search.checking, None);
+    }
+
+    fn run_with_pvs<const PVS: bool>(fen: &str, depth: u32) -> Report {
+        search::<false, false, false, PVS>(
+            &mut game(fen),
+            &Limits::depth(depth),
+            &mut Material,
+            &mut CapturesFirst,
+            &mut Table::new(0),
+            &AtomicBool::new(false),
+            |_| {},
+        )
+    }
+
+    #[test]
+    fn asking_first_changes_the_work_but_not_the_answer() {
+        let mut nodes = (0, 0);
+        for (fen, depth) in [
+            (crate::fen::START_FEN, 5),
+            ("8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1", 6),
+            ("4rrk1/pp3ppp/2p5/3p4/3P4/2P5/PP3PPP/R3R1K1 b - - 0 18", 5),
+            (
+                "r2qkb1r/pp2nppp/3p4/2pNN1B1/2BnP3/3P4/PPP2PPP/R2bK2R w KQkq - 1 1",
+                4,
+            ),
+            ("7k/8/8/8/8/8/R7/1R2K3 w - - 0 1", 6),
+        ] {
+            let plain = run_with_pvs::<false>(fen, depth);
+            let asking = run_with_pvs::<true>(fen, depth);
+            assert_eq!(asking.score, plain.score, "{fen}");
+            assert_eq!(asking.best, plain.best, "{fen}");
+            assert_eq!(asking, run_with_pvs::<true>(fen, depth), "{fen}");
+            nodes = (nodes.0 + plain.nodes, nodes.1 + asking.nodes);
+        }
+        assert_ne!(nodes.0, nodes.1);
     }
 
     #[test]
@@ -735,7 +794,7 @@ mod tests {
         let mut game = Game::new(crate::position::Position::start());
         let stop = AtomicBool::new(true);
         let limits = Limits::depth(MAX_DEPTH);
-        let report = search::<false, false, false>(
+        let report = search::<false, false, false, false>(
             &mut game,
             &limits,
             &mut Material,
@@ -756,7 +815,7 @@ mod tests {
         let mut limits = Limits::depth(MAX_DEPTH);
         limits.nodes = Some(10_000);
         let mut depths = Vec::new();
-        let report = search::<false, false, false>(
+        let report = search::<false, false, false, false>(
             &mut game,
             &limits,
             &mut Material,
@@ -773,7 +832,7 @@ mod tests {
         limits.nodes = None;
         limits.time = Some(Budget::exactly(Duration::from_millis(60)));
         let start = Instant::now();
-        let report = search::<false, false, false>(
+        let report = search::<false, false, false, false>(
             &mut game,
             &limits,
             &mut Material,

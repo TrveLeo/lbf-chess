@@ -31,6 +31,9 @@ pub struct Techniques {
     /// Give up a branch where the side to move would do well even after giving
     /// its turn away.
     pub null_move: bool,
+    /// Principal variation search: ask first only whether each later move beats
+    /// the best one so far.
+    pub pvs: bool,
     /// Judge the endings against a lone king by a rule that tells the way to mate.
     pub lone_king: bool,
 }
@@ -50,13 +53,14 @@ impl Default for Techniques {
 }
 
 impl Techniques {
-    pub const NAMES: [&str; 7] = [
+    pub const NAMES: [&str; 8] = [
         "Killers",
         "History",
         "LMR",
         "NNUE",
         "Repetition",
         "NullMove",
+        "PVS",
         "LoneKing",
     ];
 
@@ -68,6 +72,7 @@ impl Techniques {
         nnue: false,
         repetition: false,
         null_move: false,
+        pvs: false,
         lone_king: false,
     };
 
@@ -80,6 +85,7 @@ impl Techniques {
             "nnue" => Some(&mut self.nnue),
             "repetition" => Some(&mut self.repetition),
             "nullmove" => Some(&mut self.null_move),
+            "pvs" => Some(&mut self.pvs),
             "loneking" => Some(&mut self.lone_king),
             _ => None,
         }
@@ -100,15 +106,17 @@ pub fn think(
             let (evaluator, ordering) = (&mut $evaluator, &mut $ordering);
             macro_rules! go {
                 ($lmr:literal, $repeat:literal) => {
-                    if techniques.null_move {
-                        search::<$lmr, $repeat, true>(
-                            game, limits, evaluator, ordering, table, stop, on_step,
-                        )
-                    } else {
-                        search::<$lmr, $repeat, false>(
-                            game, limits, evaluator, ordering, table, stop, on_step,
-                        )
+                    match (techniques.null_move, techniques.pvs) {
+                        (false, false) => go!($lmr, $repeat, false, false),
+                        (false, true) => go!($lmr, $repeat, false, true),
+                        (true, false) => go!($lmr, $repeat, true, false),
+                        (true, true) => go!($lmr, $repeat, true, true),
                     }
+                };
+                ($lmr:literal, $repeat:literal, $null:literal, $pvs:literal) => {
+                    search::<$lmr, $repeat, $null, $pvs>(
+                        game, limits, evaluator, ordering, table, stop, on_step,
+                    )
                 };
             }
             match (techniques.lmr, techniques.repetition) {
