@@ -76,12 +76,12 @@ mod tests {
             ..repetition
         };
         assert_eq!(bench(engine::DEFAULT_HASH, lone_king), 238_526);
-        assert_eq!(lone_king, Techniques::default());
         let null_move = Techniques {
             null_move: true,
             ..lone_king
         };
         assert_eq!(bench(engine::DEFAULT_HASH, null_move), 222_805);
+        assert_eq!(null_move, Techniques::default());
     }
 
     #[test]
