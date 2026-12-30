@@ -221,6 +221,8 @@ São no máximo três gerações. Cada rede aprovada joga as partidas que ensina
 - **Se a segunda ou a terceira não passar:** o experimento termina com a última rede aprovada.
 - **No fim:** a melhor rede enfrenta a versão 1.0, para medir o caminho todo. Essa medida não muda a decisão.
 
+Os detalhes dessa medida foram escritos depois do teste da terceira rede e antes de jogá-la: 1.000 partidas, sem parar antes, com 5 segundos por lado mais 0,05 por lance, as mesmas aberturas e semente 12. Se a versão 1.0 fizer menos de 1% dos pontos, publicamos só o placar, porque a conta de Elo deixa de ser confiável.
+
 Usar notas do Stockfish seria outro experimento, com registro próprio.
 
 ## Resultado
@@ -263,7 +265,21 @@ Como na primeira geração, a engine com a rede nova enxerga um pouco menos long
 
 ### Terceira geração
 
-*A preencher.*
+**Funcionou.** O teste aceitou +10 Elo depois de 268 partidas, em 15 minutos. Pela regra acima, a rede entra na engine, na versão 1.5.
+
+| Vitórias | Empates | Derrotas | Elo (intervalo de 95%) |
+|---|---|---|---|
+| 142 | 59 | 67 | +100 (66 a 136) |
+
+Nenhuma partida terminou por travamento, lance ilegal ou tempo.
+
+![Diferença de força estimada ao longo das partidas](geracao-3/elo.png)
+
+![Evidência acumulada no teste SPRT](geracao-3/sprt.png)
+
+Os dados completos estão em [geracao-3/result.json](geracao-3/result.json).
+
+**O ganho foi menor que o da segunda, como esperado.** A engine com a rede nova olhou 7,99 meios-lances à frente por jogada, contra 8,10 da 1.4.0: mais uma vez, enxerga um pouco menos longe e joga melhor. Desta vez, a quantidade de partidas novas e o esforço por lance foram os mesmos. Mudaram a engine que jogou, o total de posições do treino (106 milhões, contra 63 milhões) e a taxa de aprendizado, então não sabemos quanto veio de cada um.
 
 ## Por quê
 
@@ -273,9 +289,9 @@ Nos experimentos anteriores, o ganho veio de calcular mais longe. Aqui, veio de 
 
 ## Limites
 
-- O teste para assim que decide, então a estimativa de Elo tende a exagerar um pouco. Com 208 partidas, a margem é larga.
+- O teste para assim que decide, então a estimativa de Elo tende a exagerar um pouco. Com 208 ou 268 partidas, a margem é larga.
 - A avaliação anterior era simples, com valores escolhidos à mão. Contra uma avaliação mais elaborada, o ganho seria menor.
 - As duas engines vêm da mesma família: a rede aprendeu com partidas da adversária. Contra engines diferentes, o ganho pode ser outro.
-- O +278 é contra a versão 1.2, e o +272, contra a 1.3.2. Eles não podem ser somados entre si nem aos ganhos anteriores para comparar com a 1.0: isso precisa de um teste direto, previsto para o fim.
+- O +278 é contra a versão 1.2, o +272, contra a 1.3.2, e o +100, contra a 1.4.0. Eles não podem ser somados entre si nem aos ganhos anteriores para comparar com a 1.0: isso precisa de um teste direto, previsto para o fim.
 - A rede ainda erra. Em uma posição de uma partida contra o autor do projeto (`r4k1r/pppq1ppp/2nb4/1B1p2B1/3P2n1/2P4P/PP3PP1/RN1QR1K1 b - - 0 12`), a primeira rede escolhe 12...Bh2+, como a versão 1.2, quando o certo é 12...Nxf2. A segunda acerta esse lance em 5 segundos.
 - O resultado vale para a LBF Chess neste ritmo de jogo.
