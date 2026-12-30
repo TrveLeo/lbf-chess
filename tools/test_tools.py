@@ -22,6 +22,7 @@ import review_match
 import root_orders
 import run_ladder
 import stats
+import validate
 
 
 class Statistics(unittest.TestCase):
@@ -552,6 +553,110 @@ class Ladder(unittest.TestCase):
         self.assertEqual(len(ours), config["match"]["pairs"])
         self.assertEqual(len(set(ours)), len(ours))
         self.assertFalse(set(ours) & set(finals(matches.OPENINGS)))
+
+
+class Validating(unittest.TestCase):
+    def setUp(self):
+        self.state = validate.new_state("9.9.9", "experiments/first")
+        self.state["source"] = ["old"]
+
+    def fill(self, last, ok=True, **evidence):
+        """Every layer before `last` passes; `last` has the given result."""
+        for layer in validate.LAYERS[: validate.LAYERS.index(last)]:
+            validate.record(self.state, layer, True, {})
+        validate.record(self.state, last, ok, evidence)
+
+    def test_a_version_needs_every_layer(self):
+        self.fill("outside")
+        self.assertEqual(self.state["status"], "in progress")
+        validate.record(self.state, "release", True, {})
+        self.assertEqual(self.state["status"], "approved")
+
+    def test_the_second_failure_against_stockfish_turns_the_technique_off(self):
+        self.fill("outside", False)
+        self.assertEqual(self.state["status"], "needs correction")
+        validate.correct(self.state, "experiments/second", "why", ["new"])
+        self.assertEqual((self.state["status"], self.state["attempt"]), ("in progress", 2))
+        self.assertEqual((self.state["layers"], self.state["ladder_round"]), ({}, 2))
+        self.assertEqual(len(self.state["history"][0]["layers"]), 6)
+        self.fill("outside", False)
+        self.assertEqual(self.state["status"], "shelved")
+        with self.assertRaises(validate.Refused):
+            validate.correct(self.state, "experiments/third", "why", ["newer"])
+
+    def test_a_correction_must_change_the_engine_and_be_registered(self):
+        self.fill("outside", False)
+        for experiment, code in (("experiments/second", ["old"]), ("experiments/first", ["new"])):
+            with self.assertRaises(validate.Refused):
+                validate.correct(self.state, experiment, "why", code)
+        self.assertEqual(self.state["attempt"], 1)
+
+    def test_a_defect_can_be_fixed_without_using_the_second_attempt(self):
+        self.fill("robustness", False, defects={"time forfeit": 1})
+        self.assertEqual(self.state["status"], "needs correction")
+        validate.correct(self.state, "experiments/first", "why", ["new"])
+        self.assertEqual((self.state["attempt"], self.state["ladder_round"]), (1, 1))
+        # Found after the match against Stockfish, it needs another round of it.
+        self.fill("release", False, defects={"illegal move": 1})
+        validate.correct(self.state, "experiments/second", "why", ["newer"])
+        self.assertEqual((self.state["attempt"], self.state["ladder_round"]), (1, 2))
+
+    def test_no_gain_turns_the_technique_off_but_a_defect_does_not(self):
+        self.fill("strength", False, defects={})
+        self.assertEqual(self.state["status"], "shelved")
+        self.fill("strength", False, defects={"illegal move": 1})
+        self.assertEqual(self.state["status"], "needs correction")
+
+    def test_an_exception_stays_on_record(self):
+        with self.assertRaises(validate.Refused):
+            validate.allow(self.state, "why")
+        self.fill("outside", False)
+        validate.allow(self.state, "why")
+        self.assertEqual(self.state["status"], "in progress")
+        self.assertEqual(self.state["layers"]["outside"]["exception"], "why")
+
+    def play(self, results, code=("old",)):
+        """Runs the layers with these results instead of the real ones."""
+        played = []
+
+        def layer(name):
+            def act(state, args):
+                played.append(name)
+                return results.get(name, True), {}
+
+            return act
+
+        fakes = {name: layer(name) for name in validate.LAYERS}
+        fakes.update(source=lambda revision: list(code), print=lambda *a, **k: None)
+        fakes["config_of"] = lambda state: {"new": {"revision": "x"}}
+        with unittest.mock.patch.multiple(validate, create=True, **fakes):
+            validate.run(self.state, None, lambda state: None)
+        return played
+
+    def test_layers_run_in_order_and_stop_at_the_first_failure(self):
+        played = self.play({"robustness": False})
+        self.assertEqual(played, ["registration", "correctness", "robustness"])
+        with self.assertRaises(validate.Refused):
+            self.play({})  # Playing again without a correction.
+
+    def test_automatic_checks_can_be_repeated(self):
+        self.play({"correctness": False})
+        self.assertEqual(self.play({})[0], "correctness")
+        self.assertEqual(self.state["status"], "approved")
+
+    def test_changing_the_engine_goes_back_to_the_first_layer(self):
+        self.fill("cheap_test")
+        self.assertEqual(self.play({}), ["strength", "outside", "release"])
+        self.setUp()
+        self.fill("cheap_test")
+        self.assertEqual(self.play({}, ["new"]), list(validate.LAYERS))
+        self.assertEqual(self.state["history"][0]["reason"], "the engine changed")
+        with self.assertRaises(validate.Refused):
+            self.play({}, ["newer"])  # Already approved.
+
+    def test_every_layer_exists(self):
+        for layer in validate.LAYERS:
+            self.assertTrue(callable(getattr(validate, layer)))
 
 
 class Loading(unittest.TestCase):

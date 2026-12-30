@@ -2,7 +2,7 @@
 
 Cada versão é testada contra a anterior, ou seja, contra a própria família. Isso pode esconder uma fraqueza que as duas têm em comum, ou um ganho que só vale entre elas. Aqui, cada versão enfrenta o Stockfish 19 com a força limitada, em quatro níveis, antes de ser lançada.
 
-**É validação, não treino nem seleção de técnicas.** Quem decide se uma técnica entra continua sendo o [teste entre versões](../README.md#como-a-força-é-medida).
+**É a camada 5 da [validação](../../validations/), não treino nem seleção de técnicas.** Quem decide se uma técnica entra continua sendo o [teste entre versões](../README.md#como-a-força-é-medida).
 
 ## Condições
 
@@ -39,19 +39,19 @@ O erro-padrão é o da diferença entre duas rodadas, porque a referência tamb�
 
 ## Veredito
 
-- **Reprovada:** algum nível reprovou. A versão não é lançada antes de investigar a causa.
+- **Reprovada:** algum nível reprovou. A versão vai para correção ou aperfeiçoamento, uma vez. Se reprovar de novo, a técnica fica registrada, mas desligada.
 - **Atenção:** nenhum reprovou, mas algum ficou em atenção. Pode ser lançada, com o aviso registrado.
 - **Aprovada:** o resto.
 
 ## Regras
 
 - Nenhuma partida, posição, nota ou abertura daqui entra em dados de treino, escolha de rede ou ajuste de parâmetros.
-- Uma rodada por versão, qualquer que seja o placar.
+- Uma rodada por versão, qualquer que seja o placar. Outra só depois de mudar a engine, pelas regras das [camadas de validação](../../validations/).
 - Um nível só é jogado de novo se foi interrompido ou se outros programas usaram o computador: mais de 5% das medidas, feitas a cada 30 segundos, acima de 50% de um núcleo. A ferramenta decide isso antes de mostrar o placar, guarda as partidas descartadas e as lista no resultado.
 - As derrotas podem ser estudadas para achar defeitos no código. A correção precisa passar pelo teste entre versões.
 - As faixas só mudam antes de uma rodada. Se a LBF Chess passar de 85 pontos no nível 2800, sai o 2400 e entra o 3190, o máximo do Stockfish.
 
-Para validar uma versão, com o computador livre:
+Esta camada é chamada por `tools/validate.py`. Sozinha, com o computador livre:
 
 ```
 tools/run_ladder.py experiments/escada-stockfish --engine LBF --stockfish STOCKFISH --cpus 0,2,4,6 --fastchess caminho/do/fastchess

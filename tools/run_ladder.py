@@ -9,7 +9,8 @@ each with the bands written there. Without bands, it calibrates: it suggests
 them and gives no verdict. This never decides if a technique is accepted, which
 is up to run_experiment.py, and its games must not be used for training.
 
-Each version is validated once. A level played while other programs used the
+Each version is validated once. Another round (--round 2) needs a corrected
+engine; validate.py says when it is allowed. A level played while other programs used the
 computer does not count: its games are set aside without showing the score, and
 running the same command again plays only what is missing. The same happens to a
 level that was interrupted. Everything set aside is listed in the result.
@@ -132,6 +133,10 @@ def set_aside(folder, reason):
     return target
 
 
+def result_name(version, number):
+    return f"{version}.json" if number == 1 else f"{version}-{number}.json"
+
+
 def play_level(line, out, setup, limits, every=30):
     """Plays a level and says if the computer was free all the time."""
     out.mkdir(parents=True)
@@ -154,6 +159,7 @@ def main():
     parser.add_argument(
         "--cpus", required=True, help="CPUs to use, one game each, e.g. 0,2,4,6"
     )
+    parser.add_argument("--round", type=int, default=1, help="more than 1: corrected")
     args = parser.parse_args()
     fastchess = matches.find_fastchess(parser, args.fastchess)
     folder = args.experiment.resolve()
@@ -162,11 +168,17 @@ def main():
     engine, stockfish = args.engine.resolve(), args.stockfish.resolve()
     name = matches.output(engine).splitlines()[0]
     version = name.split()[-1]
-    result_file = folder / f"{version}.json"
+    result_file = folder / result_name(version, args.round)
     if matches.git("status", "--porcelain", "--", str(folder), "tools"):
         parser.error("commit the experiment and the tools first")
     if result_file.exists():
         parser.error(f"{version} was already validated")
+    for number in range(1, args.round):
+        earlier = folder / result_name(version, number)
+        if not earlier.exists():
+            parser.error(f"round {number} was not played")
+        if json.loads(earlier.read_text())["engine_sha256"] == matches.sha256(engine):
+            parser.error(f"the engine has not changed since round {number}")
     if matches.sha256(stockfish) != config["stockfish"]["sha256"]:
         parser.error("this is not the Stockfish of the bands")
     calibrated = [all(key in level for key in BANDS) for level in levels]
@@ -179,10 +191,11 @@ def main():
         "config": config,
     }
     raw = matches.ROOT / "matches"
+    label = f"{folder.name}-{pathlib.Path(result_file).stem}"
     found, disturbed = {}, []
     for level in levels:
         elo = level["elo"]
-        out = raw / f"{folder.name}-{version}-{elo}"
+        out = raw / f"{label}-{elo}"
         if out.exists() and not (out / "load.json").exists():
             moved = set_aside(out, "interrupted")
             print(f"{elo}: interrupted before, set aside as {moved.name}")
@@ -227,13 +240,14 @@ def main():
 
     report = {
         "version": version,
+        "round": args.round,
         "verdict": "calibration",
         "equilibrium_95": stats.equilibrium({e: r["pairs"] for e, r in found.items()}),
         "levels": found,
         "set_aside": sorted(
             path.name
             for reason in ("interrupted", "disturbed")
-            for path in raw.glob(f"{folder.name}-{version}-*-{reason}-*")
+            for path in raw.glob(f"{label}-????-{reason}-*")
         ),
         **setup,
         "openings_sha256": matches.sha256(folder / match["openings"]),
