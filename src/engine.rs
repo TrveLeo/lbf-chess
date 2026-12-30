@@ -28,6 +28,9 @@ pub struct Techniques {
     /// Take a position that comes back for a draw at once, because the table
     /// can hide the third time.
     pub repetition: bool,
+    /// Give up a branch where the side to move would do well even after giving
+    /// its turn away.
+    pub null_move: bool,
     /// Judge the endings against a lone king by a rule that tells the way to mate.
     pub lone_king: bool,
 }
@@ -46,12 +49,13 @@ impl Default for Techniques {
 }
 
 impl Techniques {
-    pub const NAMES: [&str; 6] = [
+    pub const NAMES: [&str; 7] = [
         "Killers",
         "History",
         "LMR",
         "NNUE",
         "Repetition",
+        "NullMove",
         "LoneKing",
     ];
 
@@ -62,6 +66,7 @@ impl Techniques {
         lmr: false,
         nnue: false,
         repetition: false,
+        null_move: false,
         lone_king: false,
     };
 
@@ -73,6 +78,7 @@ impl Techniques {
             "lmr" => Some(&mut self.lmr),
             "nnue" => Some(&mut self.nnue),
             "repetition" => Some(&mut self.repetition),
+            "nullmove" => Some(&mut self.null_move),
             "loneking" => Some(&mut self.lone_king),
             _ => None,
         }
@@ -93,7 +99,15 @@ pub fn think(
             let (evaluator, ordering) = (&mut $evaluator, &mut $ordering);
             macro_rules! go {
                 ($lmr:literal, $repeat:literal) => {
-                    search::<$lmr, $repeat>(game, limits, evaluator, ordering, table, stop, on_step)
+                    if techniques.null_move {
+                        search::<$lmr, $repeat, true>(
+                            game, limits, evaluator, ordering, table, stop, on_step,
+                        )
+                    } else {
+                        search::<$lmr, $repeat, false>(
+                            game, limits, evaluator, ordering, table, stop, on_step,
+                        )
+                    }
                 };
             }
             match (techniques.lmr, techniques.repetition) {

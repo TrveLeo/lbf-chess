@@ -20,7 +20,8 @@ pub enum Status {
 #[derive(Clone, Debug)]
 pub struct Game {
     position: Position,
-    played: Vec<(Move, Undo)>,
+    /// `None` for a turn given away, which only a search does.
+    played: Vec<(Option<Move>, Undo)>,
 }
 
 impl Game {
@@ -38,14 +39,30 @@ impl Game {
     /// Plays a move, which must be legal.
     pub fn play(&mut self, mv: Move) {
         let undo = self.position.make(mv);
-        self.played.push((mv, undo));
+        self.played.push((Some(mv), undo));
     }
 
-    /// Takes back the last move and returns it, if there is one.
+    /// Gives the turn away, as a search may do to test a position. The side to
+    /// move must not be in check.
+    pub(crate) fn pass(&mut self) {
+        let undo = self.position.pass();
+        self.played.push((None, undo));
+    }
+
+    /// Whether the last thing done was to pass.
+    pub(crate) fn just_passed(&self) -> bool {
+        matches!(self.played.last(), Some((None, _)))
+    }
+
+    /// Takes back the last move and returns it, if there is one. A turn given
+    /// away is taken back too, but there is no move to return.
     pub fn take_back(&mut self) -> Option<Move> {
         let (mv, undo) = self.played.pop()?;
-        self.position.unmake(mv, undo);
-        Some(mv)
+        match mv {
+            Some(mv) => self.position.unmake(mv, undo),
+            None => self.position.unpass(undo),
+        }
+        mv
     }
 
     /// Draws that a player would have to claim over the board count as draws
@@ -80,13 +97,15 @@ impl Game {
 
     /// How many times the current position has occurred, including now.
     fn occurrences(&self) -> usize {
-        // A capture or pawn move makes every earlier position unreachable.
+        // A capture or pawn move makes every earlier position unreachable, and
+        // no real game goes through a turn given away.
         let reachable = usize::from(self.position.halfmove_clock());
         let earlier = self
             .played
             .iter()
             .rev()
             .take(reachable)
+            .take_while(|(mv, _)| mv.is_some())
             .filter(|(_, undo)| undo.hash() == self.position.hash())
             .count();
         earlier + 1
@@ -184,6 +203,39 @@ mod tests {
         game.take_back();
         play(&mut game, "a1b1");
         assert_eq!(game.status(), Status::FiftyMoves);
+    }
+
+    #[test]
+    fn passing_leaves_no_trace_and_cuts_the_history() {
+        // With an en passant capture available, which passing gives up.
+        for fen in [
+            "rnbqkbnr/ppp1pppp/8/8/3pP3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 3",
+            "4k3/8/8/8/8/8/8/R3K3 w Q - 7 20",
+        ] {
+            let mut game = Game::new(fen.parse().expect(fen));
+            let before = game.position().clone();
+            game.pass();
+            assert!(game.just_passed());
+            assert_ne!(game.position().side_to_move(), before.side_to_move());
+            assert_eq!(game.position().en_passant(), None);
+            assert_eq!(game.position().hash(), game.position().compute_hash());
+            assert_eq!(game.take_back(), None);
+            assert!(!game.just_passed());
+            assert_eq!(game.position(), &before, "{fen}");
+        }
+
+        // The position comes back twice, but on the other side of a pass.
+        let mut game = Game::new("4k3/8/8/8/8/8/8/R3K3 w - - 0 1".parse().unwrap());
+        play(&mut game, "a1b1 e8d8 b1a1 d8e8");
+        assert!(game.is_draw_by_rule(2));
+        game.pass();
+        play(&mut game, "e8d8 a1b1 d8e8 b1a1");
+        assert!(
+            game.is_draw_by_rule(2),
+            "a repetition after the pass counts"
+        );
+        game.pass();
+        assert!(!game.is_draw_by_rule(2), "one across a pass does not");
     }
 
     #[test]

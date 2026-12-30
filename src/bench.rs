@@ -77,14 +77,23 @@ mod tests {
         };
         assert_eq!(bench(engine::DEFAULT_HASH, lone_king), 238_526);
         assert_eq!(lone_king, Techniques::default());
+        let null_move = Techniques {
+            null_move: true,
+            ..lone_king
+        };
+        assert_eq!(bench(engine::DEFAULT_HASH, null_move), 226_178);
     }
 
     #[test]
     fn techniques_give_repeatable_results() {
         const COMBINATIONS: usize = 1 << Techniques::NAMES.len();
-        // The last of the names.
-        const LONE_KING: usize = COMBINATIONS / 2;
-        assert_eq!(Techniques::NAMES.last(), Some(&"LoneKing"));
+        // These positions hardly ever repeat or lead to a lone king, so the
+        // techniques about that may leave the total as it was.
+        let is_rare = |name: &str| ["Repetition", "LoneKing"].contains(&name);
+        let has_rare = |bits: usize| {
+            let mut names = Techniques::NAMES.into_iter().enumerate();
+            names.any(|(index, name)| is_rare(name) && bits >> index & 1 != 0)
+        };
         let total = |bits: usize| {
             let mut techniques = Techniques::NONE;
             for (index, name) in Techniques::NAMES.into_iter().enumerate() {
@@ -105,8 +114,7 @@ mod tests {
                             break;
                         }
                         let total = total(bits);
-                        // These positions hardly ever lead to a lone king.
-                        if bits & LONE_KING == 0 {
+                        if !has_rare(bits) {
                             totals.lock().unwrap().push(total);
                         }
                     }
@@ -118,7 +126,7 @@ mod tests {
         totals.dedup();
         assert_eq!(
             totals.len(),
-            LONE_KING,
+            COMBINATIONS / 4,
             "each combination should search differently"
         );
     }

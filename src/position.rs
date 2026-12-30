@@ -296,6 +296,38 @@ impl Position {
         self.hash = undo.hash;
     }
 
+    /// Gives the turn away without moving, which no rule of chess allows: only
+    /// a search does it. The side to move must not be in check.
+    pub(crate) fn pass(&mut self) -> Undo {
+        let undo = Undo {
+            captured: None,
+            castling: self.castling,
+            en_passant: self.en_passant,
+            halfmove_clock: self.halfmove_clock,
+            fullmove_number: self.fullmove_number,
+            hash: self.hash,
+        };
+        self.halfmove_clock = self.halfmove_clock.saturating_add(1);
+        if self.side_to_move == Color::Black {
+            self.fullmove_number = self.fullmove_number.saturating_add(1);
+        }
+        if let Some(old) = self.en_passant.take() {
+            self.hash ^= zobrist::EN_PASSANT_FILE[usize::from(old.file())];
+        }
+        self.side_to_move = self.side_to_move.opposite();
+        self.hash ^= zobrist::BLACK_TO_MOVE;
+        undo
+    }
+
+    /// Takes the turn back, given what `pass` returned.
+    pub(crate) fn unpass(&mut self, undo: Undo) {
+        self.side_to_move = self.side_to_move.opposite();
+        self.en_passant = undo.en_passant;
+        self.halfmove_clock = undo.halfmove_clock;
+        self.fullmove_number = undo.fullmove_number;
+        self.hash = undo.hash;
+    }
+
     /// Whether a legal move captures or promotes, and so changes the material.
     pub fn is_forcing(&self, mv: Move) -> bool {
         self.piece_on(mv.to).is_some()

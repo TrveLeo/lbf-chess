@@ -70,7 +70,7 @@ fn run(
 ) -> Report {
     let stop = AtomicBool::new(false);
     let limits = Limits::depth(depth);
-    search::<true, false>(
+    search::<true, false, false>(
         game,
         &limits,
         &mut PieceSquares,

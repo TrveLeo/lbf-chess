@@ -70,6 +70,29 @@ Nesta ordem. Nenhuma destas medidas decide se a técnica entra.
 
 Se a contagem não diminuir em nenhuma das três regras, o experimento para antes das partidas, porque não haveria tempo sobrando para enxergar mais longe.
 
+### O que as medidas deram
+
+Escrito depois das medidas 1 a 3 e antes de qualquer partida.
+
+**Conferência: passou.** Com a opção desligada, o `bench` é 238.526. A conferência contra *zugzwang* usa ao menos 1 meio-lance: com distância 0 ninguém é obrigado a jogar, e ela não conferiria nada.
+
+**Contagem.** Posições visitadas em relação à 1.5.0, nas mesmas 100 posições. A distância 10 foi acrescentada para ver a tendência:
+
+| Regra | Distância 8 | Distância 10 |
+|---|---|---|
+| Leve | 61,3% | 48,1% |
+| Média | 53,9% | 39,8% |
+| Forte | 52,3% | 33,4% |
+
+Para repetir: `cargo run --release --example measure -- 100 8 7 History+LMR+NNUE+Repetition+LoneKing History+LMR+NNUE+Repetition+LoneKing+NullMove`. A proteção contra *zugzwang* quase não muda a contagem no meio de jogo.
+
+**Mates elementares.** Com 40 mil posições por lance, em 24 posições de cada final, só a regra forte deixou de dar mate, em 2 com bispo e cavalo. Repetimos esse final em 150 posições: a 1.5.0 deu 147 mates; a leve, 145; a média, 147; e a forte, 150. As diferenças são pequenas e não apontam defeito da técnica.
+
+**Lista de *zugzwang*.** São 39 posições em [zugzwang.epd](zugzwang.epd): 9 só com peões, 12 com cavalo, 11 com bispo, 6 com torre e 1 de meio de jogo. Muitas são variações do mesmo final. Não achamos nenhuma com dama.
+
+- As três regras acertaram as 38 de final, como a 1.5.0. Na de meio de jogo (Sämisch contra Nimzowitsch, 1923), a média e a forte jogaram Be7, que não estava na lista. A lista só tinha cinco lances; conferindo todos, 34 dos 49 ganham, e Be7 é um deles. Contamos como acerto, e a mudança prevista não foi necessária.
+- **A lista não prova que a proteção ajuda.** Uma versão da engine sem proteção nenhuma também acertou tudo, mesmo com muito menos tempo. Essas posições são fáceis demais para separar as duas. O que mostra a proteção funcionando são dois testes do código, que falham quando ela é retirada.
+
 ## Regra de decisão
 
 Teste SPRT, 0 contra +10 Elo, 5% de risco de erro para cada lado, limite de 10.000 partidas, 5 segundos por lado mais 0,05 por lance, semente 13.

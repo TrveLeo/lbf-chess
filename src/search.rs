@@ -8,7 +8,7 @@ use crate::game::Game;
 use crate::ordering::MoveOrdering;
 use crate::table::{Bound, Entry, Table};
 use crate::time::Budget;
-use crate::types::Move;
+use crate::types::{Move, PieceKind};
 
 /// Score of being checkmated right now. A mate further away is closer to 0.
 pub const MATE: i32 = 30_000;
@@ -76,13 +76,27 @@ fn reduction(depth: u32, index: usize) -> u32 {
     (less as u32).clamp(1, depth - 2)
 }
 
+/// Null move: the least distance at which it is worth asking.
+const NULL_DEPTH: u32 = 3;
+/// With this many pieces, besides king and pawns, being forced to move hardly
+/// ever hurts, so the answer is checked only at long distances.
+const MANY_PIECES: u32 = 3;
+const CHECK_DEPTH: u32 = 8;
+
+/// Null move: how many half-moves less to look ahead after giving the turn
+/// away, besides the turn itself.
+fn null_cut(_depth: u32) -> u32 {
+    2
+}
+
 /// Searches one half-move ahead, then two, and so on until a limit is reached
 /// or `stop` becomes true. Calls `on_step` after each completed
 /// step, and after an interrupted one that changed the best move.
 ///
 /// `LMR` turns on late move reductions. `REPEAT` takes a position that comes
-/// back for a draw at once, without waiting for the third time.
-pub fn search<const LMR: bool, const REPEAT: bool>(
+/// back for a draw at once, without waiting for the third time. `NULL` turns on
+/// null-move pruning.
+pub fn search<const LMR: bool, const REPEAT: bool, const NULL: bool>(
     game: &mut Game,
     limits: &Limits,
     evaluator: &mut impl Evaluator,
@@ -100,7 +114,7 @@ pub fn search<const LMR: bool, const REPEAT: bool>(
         line: Vec::new(),
     };
     evaluator.start(game.position());
-    let mut search = Search::<_, _, LMR, REPEAT> {
+    let mut search = Search::<_, _, LMR, REPEAT, NULL> {
         game,
         evaluator,
         ordering,
@@ -110,6 +124,7 @@ pub fn search<const LMR: bool, const REPEAT: bool>(
         deadline: limits.time.map(|time| start + time.hard),
         stopped: false,
         nodes: 0,
+        checking: None,
     };
 
     for depth in 1..=limits.depth.clamp(1, MAX_DEPTH) {
@@ -146,7 +161,7 @@ pub fn search<const LMR: bool, const REPEAT: bool>(
     report
 }
 
-struct Search<'a, E, O, const LMR: bool, const REPEAT: bool> {
+struct Search<'a, E, O, const LMR: bool, const REPEAT: bool, const NULL: bool> {
     game: &'a mut Game,
     evaluator: &'a mut E,
     ordering: &'a mut O,
@@ -156,10 +171,13 @@ struct Search<'a, E, O, const LMR: bool, const REPEAT: bool> {
     deadline: Option<Instant>,
     stopped: bool,
     nodes: u64,
+    /// Where the answer of a null move is being checked, as a distance from the
+    /// root: that position must be searched with real moves.
+    checking: Option<u32>,
 }
 
-impl<E: Evaluator, O: MoveOrdering, const LMR: bool, const REPEAT: bool>
-    Search<'_, E, O, LMR, REPEAT>
+impl<E: Evaluator, O: MoveOrdering, const LMR: bool, const REPEAT: bool, const NULL: bool>
+    Search<'_, E, O, LMR, REPEAT, NULL>
 {
     fn play(&mut self, mv: Move) {
         self.evaluator.play(self.game.position(), mv);
@@ -246,6 +264,48 @@ impl<E: Evaluator, O: MoveOrdering, const LMR: bool, const REPEAT: bool>
         best
     }
 
+    /// Null-move pruning: whether the side to move would reach `beta` even
+    /// after giving its turn away, so that this branch can be given up. It must
+    /// not be in check.
+    ///
+    /// Having to move is sometimes a burden (zugzwang), and then the answer
+    /// misleads. It happens most with few pieces: without any, the question is
+    /// not asked, and with one or two, a short search with real moves must agree.
+    fn wins_a_turn_ahead(&mut self, depth: u32, ply: u32, beta: i32) -> bool {
+        let position = self.game.position();
+        let us = position.side_to_move();
+        let pieces = (position.colored(us)
+            & !(position.kind(PieceKind::Pawn) | position.kind(PieceKind::King)))
+        .count();
+        if depth < NULL_DEPTH
+            || ply == 0
+            || pieces == 0
+            || beta.abs() >= MATE_RANGE
+            || self.checking == Some(ply)
+            || self.game.just_passed()
+            || self.evaluator.evaluate(position) < beta
+        {
+            return false;
+        }
+        let depth_left = (depth - 1).saturating_sub(null_cut(depth));
+        let mut line = Vec::new();
+        self.game.pass();
+        let score = -self.visit(depth_left, ply + 1, -beta, 1 - beta, None, &mut line);
+        self.game.take_back();
+        if self.stopped || score < beta {
+            return false;
+        }
+        if pieces >= MANY_PIECES && depth < CHECK_DEPTH {
+            return true;
+        }
+        let outer = self.checking.replace(ply);
+        line.clear();
+        // At distance 0 nobody has to move, so there would be nothing to check.
+        let score = self.visit(depth_left.max(1), ply, beta - 1, beta, None, &mut line);
+        self.checking = outer;
+        !self.stopped && score >= beta
+    }
+
     /// Returns the score for the side to move and leaves the expected line in
     /// `line`, which must be empty. `ply` is the distance from the root. `hint`
     /// is a move likely to be good here.
@@ -283,11 +343,22 @@ impl<E: Evaluator, O: MoveOrdering, const LMR: bool, const REPEAT: bool>
                 return entry.score;
             }
         }
+        let in_check = position.in_check();
+        if NULL && !in_check {
+            if self.wins_a_turn_ahead(depth, ply, beta) {
+                // Never a mate found by passing: that move does not exist.
+                return beta;
+            }
+            if self.stopped {
+                return 0;
+            }
+        }
+        let position = self.game.position();
         let hint = hint.or(known.and_then(|entry| entry.best));
         self.ordering.order(position, &mut moves, hint, ply);
         // Every move that can really be played, and every way out of a check,
         // gets a full look.
-        let may_reduce = LMR && ply > 0 && !position.in_check();
+        let may_reduce = LMR && ply > 0 && !in_check;
 
         let first_alpha = alpha;
         let mut best = -INFINITY;
@@ -361,7 +432,7 @@ mod tests {
     fn run(game: &mut Game, depth: u32) -> Report {
         let stop = AtomicBool::new(false);
         let limits = Limits::depth(depth);
-        search::<false, false>(
+        search::<false, false, false>(
             game,
             &limits,
             &mut Material,
@@ -436,7 +507,7 @@ mod tests {
             let generated = run(&mut game(fen), 3);
             let stop = AtomicBool::new(false);
             let limits = Limits::depth(3);
-            let sorted = search::<false, false>(
+            let sorted = search::<false, false, false>(
                 &mut game(fen),
                 &limits,
                 &mut Material,
@@ -457,7 +528,7 @@ mod tests {
         let limits = Limits::depth(6);
         let with = |megabytes| {
             let mut table = Table::new(megabytes);
-            search::<false, false>(
+            search::<false, false, false>(
                 &mut game(fen),
                 &limits,
                 &mut Material,
@@ -472,7 +543,7 @@ mod tests {
     }
 
     fn run_with_lmr(game: &mut Game, depth: u32) -> Report {
-        search::<true, false>(
+        search::<true, false, false>(
             game,
             &Limits::depth(depth),
             &mut Material,
@@ -506,7 +577,7 @@ mod tests {
     #[test]
     fn reductions_save_work_and_still_find_tactics() {
         let fen = "4rrk1/pp3ppp/2p5/3p4/3P4/2P5/PP3PPP/R3R1K1 b - - 0 18";
-        let full = search::<false, false>(
+        let full = search::<false, false, false>(
             &mut game(fen),
             &Limits::depth(5),
             &mut Material,
@@ -531,6 +602,85 @@ mod tests {
             let report = run_with_lmr(&mut game(fen), 6);
             assert_eq!(mate_in(report.score), Some(moves), "{fen}");
         }
+    }
+
+    fn run_with_null_move(game: &mut Game, depth: u32) -> Report {
+        search::<false, false, true>(
+            game,
+            &Limits::depth(depth),
+            &mut Material,
+            &mut CapturesFirst,
+            &mut Table::new(1),
+            &AtomicBool::new(false),
+            |_| {},
+        )
+    }
+
+    #[test]
+    fn null_moves_save_work_and_leave_no_trace() {
+        let fen = "4rrk1/pp3ppp/2p5/3p4/3P4/2P5/PP3PPP/R3R1K1 b - - 0 18";
+        let full = search::<false, false, false>(
+            &mut game(fen),
+            &Limits::depth(6),
+            &mut Material,
+            &mut CapturesFirst,
+            &mut Table::new(1),
+            &AtomicBool::new(false),
+            |_| {},
+        );
+        let mut played = game(fen);
+        let pruned = run_with_null_move(&mut played, 6);
+        assert!(pruned.nodes < full.nodes);
+        assert_eq!(played.position(), game(fen).position());
+        assert_eq!(pruned, run_with_null_move(&mut game(fen), 6));
+
+        // Mates found with it are real, and as short as they were.
+        for (fen, moves) in [
+            ("k7/8/1K6/8/8/8/7Q/8 w - - 0 1", 1),
+            ("7k/8/8/8/8/8/R7/1R2K3 w - - 0 1", 2),
+        ] {
+            let report = run_with_null_move(&mut game(fen), 6);
+            assert_eq!(mate_in(report.score), Some(moves), "{fen}");
+        }
+    }
+
+    /// White wins a pawn only because Black runs out of good moves, which a
+    /// null move would not see. With no other pieces, it is never tried.
+    #[test]
+    fn null_moves_are_not_tried_with_only_pawns() {
+        let fen = "8/7p/2k4P/2p2Pp1/p1PpK3/P7/4P3/8 b - - 0 1";
+        assert_eq!(run(&mut game(fen), 6).score, 100);
+        assert_eq!(run_with_null_move(&mut game(fen), 6).score, 100);
+    }
+
+    /// Black is a bishop up, but its only moves lose a pawn and then the game is
+    /// stalemate. It keeps everything if it may pass, so the null move answers
+    /// yes and its check must answer no.
+    #[test]
+    fn a_null_move_is_checked_when_there_are_few_pieces() {
+        let mut game = game("kbK5/p1p3p1/p1p5/P1P4P/8/8/8/8 b - - 0 1");
+        let mut evaluator = Material;
+        let beta = evaluator.evaluate(game.position());
+        let mut search = Search::<_, _, false, false, true> {
+            game: &mut game,
+            evaluator: &mut evaluator,
+            ordering: &mut CapturesFirst,
+            table: &mut Table::new(1),
+            stop: &AtomicBool::new(false),
+            node_limit: u64::MAX,
+            deadline: None,
+            stopped: false,
+            nodes: 0,
+            checking: None,
+        };
+        let depth = 5;
+        search.game.pass();
+        let left = depth - 1 - null_cut(depth);
+        let passing = -search.visit(left, 2, -beta, 1 - beta, None, &mut Vec::new());
+        search.game.take_back();
+        assert!(passing >= beta);
+        assert!(!search.wins_a_turn_ahead(depth, 1, beta));
+        assert_eq!(search.checking, None);
     }
 
     #[test]
@@ -585,7 +735,7 @@ mod tests {
         let mut game = Game::new(crate::position::Position::start());
         let stop = AtomicBool::new(true);
         let limits = Limits::depth(MAX_DEPTH);
-        let report = search::<false, false>(
+        let report = search::<false, false, false>(
             &mut game,
             &limits,
             &mut Material,
@@ -606,7 +756,7 @@ mod tests {
         let mut limits = Limits::depth(MAX_DEPTH);
         limits.nodes = Some(10_000);
         let mut depths = Vec::new();
-        let report = search::<false, false>(
+        let report = search::<false, false, false>(
             &mut game,
             &limits,
             &mut Material,
@@ -623,7 +773,7 @@ mod tests {
         limits.nodes = None;
         limits.time = Some(Budget::exactly(Duration::from_millis(60)));
         let start = Instant::now();
-        let report = search::<false, false>(
+        let report = search::<false, false, false>(
             &mut game,
             &limits,
             &mut Material,

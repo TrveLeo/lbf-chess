@@ -6,7 +6,8 @@ use crate::types::{Color, Move, PieceKind, Square};
 /// A swappable evaluation, in centipawns.
 ///
 /// The search tells it every move, so that it may keep part of its work from
-/// one position to the next. By default, it keeps nothing.
+/// one position to the next. By default, it keeps nothing. It is not told when
+/// the search gives a turn away, because no piece moves.
 pub trait Evaluator {
     /// A search starts from this position.
     fn start(&mut self, _position: &Position) {}
