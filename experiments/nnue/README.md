@@ -281,6 +281,20 @@ Os dados completos estão em [geracao-3/result.json](geracao-3/result.json).
 
 **O ganho foi menor que o da segunda, como esperado.** A engine com a rede nova olhou 7,99 meios-lances à frente por jogada, contra 8,10 da 1.4.0: mais uma vez, enxerga um pouco menos longe e joga melhor. Desta vez, a quantidade de partidas novas e o esforço por lance foram os mesmos. Mudaram a engine que jogou, o total de posições do treino (106 milhões, contra 63 milhões) e a taxa de aprendizado, então não sabemos quanto veio de cada um.
 
+### O caminho todo
+
+**A engine com a terceira rede está cerca de 705 Elo acima da versão 1.0** (intervalo de 95%: 650 a 784), neste ritmo de jogo. Foram 1.000 partidas diretas, em 43 minutos:
+
+| Vitórias | Empates | Derrotas | Pontos |
+|---|---|---|---|
+| 970 | 26 | 4 | 98,3% |
+
+Nenhuma partida terminou por travamento, lance ilegal ou tempo. A 1.0 fez 1,7% dos pontos, acima do limite de 1% que tínhamos fixado para publicar o Elo.
+
+O número inclui tudo o que entrou desde a 1.0, não só as redes. Ele é menor que a soma dos ganhos de cada versão, 885, o que confirma que eles não podem ser somados. Com um placar tão desigual, poucos pontos a mais ou a menos mudam bastante a conta.
+
+O experimento termina aqui: eram no máximo três gerações, e as três passaram.
+
 ## Por quê
 
 **A engine enxerga menos longe e joga muito melhor.** Nas partidas da primeira geração, com o mesmo tempo, a engine com a rede olhou 7,39 meios-lances à frente por jogada, em média, contra 7,99 do adversário. A conta usa os 40 primeiros lances de cada lado, sem os de abertura nem as buscas que acharam mate.
@@ -292,6 +306,6 @@ Nos experimentos anteriores, o ganho veio de calcular mais longe. Aqui, veio de 
 - O teste para assim que decide, então a estimativa de Elo tende a exagerar um pouco. Com 208 ou 268 partidas, a margem é larga.
 - A avaliação anterior era simples, com valores escolhidos à mão. Contra uma avaliação mais elaborada, o ganho seria menor.
 - As duas engines vêm da mesma família: a rede aprendeu com partidas da adversária. Contra engines diferentes, o ganho pode ser outro.
-- O +278 é contra a versão 1.2, o +272, contra a 1.3.2, e o +100, contra a 1.4.0. Eles não podem ser somados entre si nem aos ganhos anteriores para comparar com a 1.0: isso precisa de um teste direto, previsto para o fim.
+- O +278 é contra a versão 1.2, o +272, contra a 1.3.2, e o +100, contra a 1.4.0. Eles não podem ser somados entre si nem aos ganhos anteriores para comparar com a 1.0: para isso serve o teste direto, em "O caminho todo".
 - A rede ainda erra. Em uma posição de uma partida contra o autor do projeto (`r4k1r/pppq1ppp/2nb4/1B1p2B1/3P2n1/2P4P/PP3PP1/RN1QR1K1 b - - 0 12`), a primeira rede escolhe 12...Bh2+, como a versão 1.2, quando o certo é 12...Nxf2. A segunda acerta esse lance em 5 segundos.
 - O resultado vale para a LBF Chess neste ritmo de jogo.
