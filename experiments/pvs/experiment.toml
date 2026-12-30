@@ -1,0 +1,22 @@
+# PVS, primeiro teste: dá ganho?
+
+[new]
+name = "com PVS"
+revision = "296e69a4737364a32ec5f0fbeb78b2169468f2f8"
+options = { PVS = true }
+
+[base]
+name = "sem PVS"
+revision = "296e69a4737364a32ec5f0fbeb78b2169468f2f8"
+
+[test]
+tc = "5+0.05"   # segundos por lado + segundos por lance
+hash = 16       # MB por engine
+seed = 14       # sorteio das aberturas
+
+[sprt]
+elo0 = 0
+elo1 = 10
+alpha = 0.05
+beta = 0.05
+max_games = 10000
