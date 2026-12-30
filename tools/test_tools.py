@@ -4,19 +4,23 @@ import argparse
 import cmath
 import json
 import math
+import os
 import pathlib
 import random
+import sys
 import tempfile
 import unittest
 import unittest.mock
 
 import collection
 import live_review
+import load
 import matches
 import replay
 import review
 import review_match
 import root_orders
+import run_ladder
 import stats
 
 
@@ -68,6 +72,30 @@ class Statistics(unittest.TestCase):
                     ratio = stats.log_likelihood_ratio(pairs, 0, 40)
                 wrong += (ratio > 0) != (truth > 0)
             self.assertLessEqual(wrong, 20, truth)
+
+
+    def test_equilibrium_contains_the_truth_as_often_as_promised(self):
+        generator = random.Random(1)
+        truth, hits = 2750, 0
+        weights = {
+            level: stats.likeliest(
+                [0.2, 0.1, 0.4, 0.1, 0.2], stats.expected_score(truth - level)
+            )
+            for level in (2400, 2600, 2800, 3000)
+        }
+        for _ in range(500):
+            levels = {
+                level: generator.choices(stats.PAIR_POINTS, w, k=50)
+                for level, w in weights.items()
+            }
+            _, low, high = stats.equilibrium(levels)
+            hits += low <= truth <= high
+        self.assertTrue(460 <= hits <= 490, hits)
+
+    def test_equilibrium_needs_wins_and_losses(self):
+        self.assertIsNone(stats.equilibrium({2400: [2, 2], 2600: [2, 2]}))
+        self.assertIsNone(stats.equilibrium({2400: [0, 0]}))
+        self.assertEqual(stats.equilibrium({2400: [1, 1]}), [2400, 2400, 2400])
 
 
 class Reading(unittest.TestCase):
@@ -423,6 +451,132 @@ class Collecting(unittest.TestCase):
         lines = [self.batch(0, 100), self.batch(0, 100), self.batch(500, 100)[:40]]
         self.assertEqual(collection.read("\n".join(lines)).games, 500)
         self.assertIsNone(collection.read(""))
+
+
+class Ladder(unittest.TestCase):
+    LEVEL = {"fail_below": 38, "attention_below": 42.5, "up_above": 56, "max_wasted": 3}
+
+    def game(self, scores, result="1/2-1/2", white="New", ending="normal", number=1):
+        """A game with these scores, given by White and Black in turns."""
+        text = f'[Event "x"]\n[Round "{number}"]\n[White "{white}"]\n'
+        text += f'[Black "{"Old" if white == "New" else "New"}"]\n'
+        text += f'[Result "{result}"]\n[Termination "{ending}"]\n\n1. '
+        moves = ["Nf3", "Nf6", "Ng1", "Ng8"] * 5
+        played = [f"{m} {{{s}/9 0.1s}}" for m, s in zip(moves, scores)]
+        return text + " ".join(played) + f" {result}\n\n"
+
+    def read(self, *games):
+        with tempfile.TemporaryDirectory() as folder:
+            path = pathlib.Path(folder) / "games.pgn"
+            path.write_text("".join(games))
+            return run_ladder.read_level(path, "New")
+
+    def test_bands_include_the_values_written_in_them(self):
+        def band(points, wasted=0, defects=()):
+            result = {"points": points, "wasted": ["x"] * wasted, "defects": defects}
+            return run_ladder.band(self.LEVEL, result)
+
+        points = (37.5, 38, 42, 42.5, 56, 56.5)
+        bands = ["fail", "attention", "attention", "holds", "holds", "up"]
+        self.assertEqual([band(p) for p in points], bands)
+        self.assertEqual(band(50, wasted=3), "holds")
+        self.assertEqual(band(60, wasted=4), "attention")
+        self.assertEqual(band(60, defects={"time forfeit": 1}), "fail")
+
+    def test_the_worst_level_decides(self):
+        self.assertEqual(run_ladder.verdict(["up", "fail", "attention"]), "fail")
+        self.assertEqual(run_ladder.verdict(["up", "attention"]), "attention")
+        self.assertEqual(run_ladder.verdict(["up", "holds"]), "approved")
+
+    def test_an_advantage_is_wasted_only_if_both_engines_saw_it(self):
+        both, alone = ["+3.10", "-3.00", "0.00"], ["+5.00", "-2.90", "+5.00"]
+        self.assertEqual(self.read(self.game(both))["wasted"], ["1, white"])
+        self.assertEqual(self.read(self.game(both, "0-1"))["wasted"], ["1, white"])
+        self.assertEqual(self.read(self.game(both, "1-0"))["wasted"], [])
+        self.assertEqual(self.read(self.game(alone))["wasted"], [])
+        self.assertEqual(self.read(self.game(["+M5", "-M4"]))["wasted"], ["1, white"])
+        # With Black, the same scores are the advantage of the opponent.
+        self.assertEqual(self.read(self.game(both, white="Old"))["wasted"], [])
+        behind = self.game(["-3.10", "+3.00"], white="Old")
+        self.assertEqual(self.read(behind)["wasted"], ["1, black"])
+
+    def test_a_defect_belongs_to_who_lost_the_game(self):
+        result = self.read(
+            self.game([], "0-1", ending="time forfeit"),
+            self.game([], "0-1", "Old", ending="illegal move"),
+        )
+        self.assertEqual(result["defects"], {"time forfeit": 1})
+        self.assertEqual(result["opponent_problems"], {"illegal move": 1})
+        self.assertEqual((result["points"], result["pairs"]), (1, [1]))
+
+    def test_an_equal_version_seldom_fails_after_the_calibration(self):
+        generator = random.Random(1)
+
+        def play(weights):
+            pairs = generator.choices(stats.PAIR_POINTS, weights, k=50)
+            return {"pairs": pairs, "points": sum(pairs), "wasted": [], "defects": {}}
+
+        for score in (0.9, 0.5):
+            weights = stats.likeliest([0.15, 0.2, 0.3, 0.2, 0.15], score)
+            bands = [
+                run_ladder.band(run_ladder.suggest(play(weights)), play(weights))
+                for _ in range(3000)
+            ]
+            failed, warned = (bands.count(x) / 3000 for x in ("fail", "attention"))
+            self.assertTrue(0.003 <= failed <= 0.02, (score, failed))
+            self.assertTrue(0.05 <= warned <= 0.12, (score, warned))
+
+    def test_nothing_set_aside_is_overwritten(self):
+        with tempfile.TemporaryDirectory() as folder:
+            level = pathlib.Path(folder) / "level"
+            for number in (1, 2):
+                level.mkdir()
+                moved = run_ladder.set_aside(level, "disturbed")
+                self.assertEqual(moved.name, f"level-disturbed-{number}")
+
+    def test_the_folder_has_enough_openings_and_none_of_the_other_tests(self):
+        folder = matches.ROOT / "experiments/escada-stockfish"
+        config = run_ladder.tomllib.loads((folder / "escada.toml").read_text())
+
+        def finals(path):
+            # Different orders of the same moves are the same opening.
+            for _, text in run_ladder.pgn.read_games(path):
+                board, white = replay.START, True
+                for move in text.split("\n\n", 1)[1].split():
+                    if move != "*" and not move.endswith("."):
+                        board, _ = replay.play(board, white, move)
+                        white = not white
+                yield board
+
+        ours = list(finals(folder / config["match"]["openings"]))
+        self.assertEqual(len(ours), config["match"]["pairs"])
+        self.assertEqual(len(set(ours)), len(ours))
+        self.assertFalse(set(ours) & set(finals(matches.OPENINGS)))
+
+
+class Loading(unittest.TestCase):
+    def test_few_high_samples_are_allowed(self):
+        self.assertFalse(load.disturbed([90] + [5] * 19, 50, 0.05))
+        self.assertTrue(load.disturbed([90, 90] + [5] * 18, 50, 0.05))
+
+    @unittest.skipUnless(load.PROC.joinpath("stat").exists(), "Linux only")
+    def test_descendants_count_even_after_they_end(self):
+        spin = "import time\nend = time.time() + {}\nwhile time.time() < end: pass"
+        parent = (
+            "import subprocess, sys, time\n"
+            f"subprocess.run([sys.executable, '-c', {spin.format(0.4)!r}])\n"
+            "print('done', flush=True)\ntime.sleep(30)"
+        )
+        process = matches.subprocess.Popen(
+            [sys.executable, "-c", parent], stdout=matches.subprocess.PIPE
+        )
+        try:
+            process.stdout.readline()
+            self.assertGreater(load.used_by(process.pid), 0.3)
+            self.assertGreaterEqual(load.used_by(os.getpid()), load.used_by(process.pid))
+        finally:
+            process.kill()
+            process.communicate()
 
 
 class Options(unittest.TestCase):

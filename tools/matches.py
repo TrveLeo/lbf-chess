@@ -128,9 +128,17 @@ def sprt_history(log):
     return [(int(games), *map(float, values)) for games, *values in found]
 
 
-def play(line, folder):
+def play(line, folder, sample=None, every=30):
+    """Runs fastchess. `sample` is called with its process id every few seconds."""
     with open(folder / "fastchess.log", "w") as log:
-        subprocess.run(line, cwd=folder, stdout=log, stderr=log, check=True)
+        with subprocess.Popen(line, cwd=folder, stdout=log, stderr=log) as process:
+            while process.poll() is None:
+                try:
+                    process.wait(timeout=every if sample else None)
+                except subprocess.TimeoutExpired:
+                    sample(process.pid)
+    if process.returncode:
+        raise subprocess.CalledProcessError(process.returncode, line)
 
 
 @dataclasses.dataclass

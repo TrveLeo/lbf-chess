@@ -1,0 +1,33 @@
+# Validação das versões contra o Stockfish limitado. Leia o README antes de mudar.
+
+[match]
+openings = "aberturas.pgn"
+pairs = 50        # Por nível: cada abertura é jogada com as duas cores.
+tc = "60+0.6"
+hash = 16
+seed = 1
+
+[stockfish]
+name = "Stockfish 19"
+sha256 = "0f83d24cc46d2c66c60f16001af5444873bc112b7d028594513426894c12da19"
+
+[load]
+# Uma rodada não vale se os outros programas passarem de `limit` (% de um
+# núcleo) em mais de `share` das medidas.
+limit = 50
+share = 0.05
+
+# As faixas de pontos saem da calibração: fail_below, attention_below, up_above
+# e max_wasted. Enquanto faltarem, a ferramenta só calibra e não dá veredito.
+
+[[level]]
+elo = 2400
+
+[[level]]
+elo = 2600
+
+[[level]]
+elo = 2800
+
+[[level]]
+elo = 3000

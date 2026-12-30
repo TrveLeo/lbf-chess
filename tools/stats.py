@@ -29,6 +29,38 @@ def estimate_elo(pairs):
     return [round(elo(v), 1) if 0 < v < 1 else None for v in values]
 
 
+def standard_error(pairs):
+    """Standard error of the total points of a match."""
+    count = len(pairs)
+    mean = sum(pairs) / count
+    return math.sqrt(count * sum((p - mean) ** 2 for p in pairs) / max(count - 1, 1))
+
+
+def equilibrium(levels):
+    """Strength at which a ladder of opponents would be tied, and its 95% interval.
+
+    `levels` gives the pairs played against each opponent, by its rating. None if
+    every game was won or every game was lost.
+    """
+    games = {level: 2 * len(pairs) for level, pairs in levels.items()}
+    points = sum(sum(pairs) for pairs in levels.values())
+    if not 0 < points < sum(games.values()):
+        return None
+
+    def expected(strength):
+        return sum(n * expected_score(strength - level) for level, n in games.items())
+
+    # The most likely strength is the one expected to make these points.
+    low, high = min(levels) - 4000, max(levels) + 4000
+    for _ in range(100):
+        middle = (low + high) / 2
+        low, high = (middle, high) if expected(middle) < points else (low, middle)
+    slope = expected(middle + 0.5) - expected(middle - 0.5)
+    # The spread comes from the pairs, so that it does not assume independent games.
+    error = math.sqrt(sum(standard_error(p) ** 2 for p in levels.values())) / slope
+    return [round(middle + x * 1.96 * error) for x in (0, -1, 1)]
+
+
 def count_pairs(pairs):
     """How many pairs scored 0, 0.5, 1, 1.5 and 2 points."""
     counts = collections.Counter(pairs)

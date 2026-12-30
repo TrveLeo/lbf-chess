@@ -44,4 +44,6 @@ As duas versões jogam entre si, sempre em duplas de partidas: mesma abertura, c
 
 O Elo é publicado com intervalo de 95%. Como o teste para quando a evidência se acumula, a estimativa tende a exagerar um pouco a diferença. Os valores comparam versões da LBF Chess entre si e não equivalem ao rating de sites de xadrez.
 
+Antes do lançamento, cada versão também passa pela [escada-stockfish](escada-stockfish/), contra o Stockfish limitado em quatro níveis. Ela procura quedas grandes que os jogos entre versões escondem e não decide se uma técnica entra.
+
 As [aberturas](../tools/openings.pgn) são 5.000 sequências de 8 meios-lances sorteados, geradas por [examples/openings.rs](../examples/openings.rs).
