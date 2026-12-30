@@ -1,0 +1,74 @@
+{
+  "accepted": "elo1",
+  "elo": 88.2,
+  "elo_95_low": 57.1,
+  "elo_95_high": 120.8,
+  "games": 354,
+  "wins": 179,
+  "draws": 84,
+  "losses": 91,
+  "pairs_by_points": [
+    12,
+    18,
+    60,
+    44,
+    43
+  ],
+  "log_likelihood_ratio": 2.95,
+  "endings": {
+    "normal": 354
+  },
+  "started": "2026-12-30T15:05:24-03:00",
+  "hours": 0.34,
+  "concurrent_games": 4,
+  "engines": [
+    {
+      "name": "com lance nulo",
+      "revision": "2a3d53ae4926e5404849c1bc15bbf0f1c7e28021",
+      "commit": "2a3d53ae4926e5404849c1bc15bbf0f1c7e28021",
+      "options": {
+        "NullMove": true
+      },
+      "bench": 222805,
+      "sha256": "d82e69e97d33a3df65a8f542f45a3fdbd2cc70b21a91c176d717b139168d3910"
+    },
+    {
+      "name": "sem lance nulo",
+      "revision": "2a3d53ae4926e5404849c1bc15bbf0f1c7e28021",
+      "commit": "2a3d53ae4926e5404849c1bc15bbf0f1c7e28021",
+      "options": {},
+      "bench": 238526,
+      "sha256": "d82e69e97d33a3df65a8f542f45a3fdbd2cc70b21a91c176d717b139168d3910"
+    }
+  ],
+  "experiment_commit": "302a4aa3f4edcceac1a4905ca93b298f5232d2f1",
+  "openings_sha256": "6cc567fde6f55d3924800895d36d47adb52b380c135f3dba1e385fd715fca211",
+  "compiler": "rustc 1.101.0 (4fe83d837 2026-12-22)",
+  "fastchess": "fastchess alpha 1.8.3 20261107-d7b47e8",
+  "processor": "12th Gen Intel(R) Core(TM) i5-12450H",
+  "config": {
+    "new": {
+      "name": "com lance nulo",
+      "revision": "2a3d53ae4926e5404849c1bc15bbf0f1c7e28021",
+      "options": {
+        "NullMove": true
+      }
+    },
+    "base": {
+      "name": "sem lance nulo",
+      "revision": "2a3d53ae4926e5404849c1bc15bbf0f1c7e28021"
+    },
+    "test": {
+      "tc": "5+0.05",
+      "hash": 16,
+      "seed": 13
+    },
+    "sprt": {
+      "elo0": 0,
+      "elo1": 10,
+      "alpha": 0.05,
+      "beta": 0.05,
+      "max_games": 10000
+    }
+  }
+}

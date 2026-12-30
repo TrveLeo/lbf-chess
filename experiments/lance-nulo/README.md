@@ -127,4 +127,38 @@ Uma pista a favor vem de partidas contra o Stockfish limitado: em um final de to
 
 ## Resultado
 
-*A preencher.*
+**Funcionou.** O teste aceitou +10 Elo depois de 354 partidas, em 20 minutos. Pela regra acima, a próxima versão recebe o lance nulo.
+
+| Vitórias | Empates | Derrotas | Elo (intervalo de 95%) |
+|---|---|---|---|
+| 179 | 84 | 91 | +88 (57 a 121) |
+
+Nenhuma partida terminou por travamento, lance ilegal ou tempo.
+
+![Diferença de força estimada ao longo das partidas](elo.png)
+
+![Evidência acumulada no teste SPRT](sprt.png)
+
+Os dados completos estão em [result.json](result.json).
+
+## Por quê
+
+Com o mesmo tempo, a engine enxergou mais longe: 9,28 meios-lances por jogada, em média, contra 8,02 do adversário. A conta usa os 40 primeiros lances de cada lado, sem os de abertura nem as buscas que acharam mate.
+
+Esperávamos mais ganho no meio de jogo que nos finais. Na distância, foi o contrário. A tabela usa todos os lances das partidas, separados pelo número de peças no tabuleiro, somando os dois lados e sem contar reis e peões:
+
+| Peças | Com lance nulo | Sem lance nulo | Diferença |
+|---|---|---|---|
+| 9 ou mais | 8,52 | 7,46 | +1,06 |
+| 5 a 8 | 9,59 | 8,26 | +1,33 |
+| 1 a 4 | 12,92 | 10,73 | +2,19 |
+| Só reis e peões | 17,34 | 16,32 | +1,02 |
+
+A última linha tem menos de 200 lances de cada lado. Nela o lance nulo nunca é tentado na posição do tabuleiro, só em ramos em que um peão é promovido. Isso mede distância, não força: não sabemos em que fase os 88 Elo foram ganhos.
+
+## Limites
+
+- O teste para assim que decide, então a estimativa de Elo tende a exagerar um pouco.
+- A regra forte foi escolhida entre três com intervalos sobrepostos. Outra pode ser melhor que esta.
+- Não testamos em partidas quanto vale a proteção contra *zugzwang*. Sabemos que ela age, pelos testes do código, mas a lista de posições não mostrou diferença.
+- O resultado vale para a LBF Chess neste ritmo de jogo. Outra engine, ou partidas mais longas, podem ter outro ganho.
