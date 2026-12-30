@@ -177,6 +177,32 @@ cargo run --release --example selfplay -- matches/nnue-dados-3 700000 103
 
 Esperamos um ganho menor que o da segunda. Desta vez não mudam a quantidade de partidas nem o esforço, só a engine que joga, e a rede continua do mesmo tamanho. Dissemos o mesmo da segunda e erramos por muito, então a previsão vale pouco.
 
+#### Treino e escolha
+
+Escrito depois do treino e antes do teste de força.
+
+**Dados.** As 700.000 partidas levaram 12,1 horas e deram 55.496.986 posições; 2.781.321 delas são das partidas separadas. As brancas venceram 49% das partidas, as pretas 36%, e 15% empataram. Das posições separadas, 4,7% aparecem também no treino, o que deixa o erro medido um pouco otimista.
+
+**Escolha do treino.** O erro é medido nas partidas separadas da nova coleta. Como antes, as duas colunas não se comparam entre si.
+
+| Taxa de aprendizado | Voltas | Erro, só dados novos | Erro, novos e da segunda geração |
+|---|---|---|---|
+| 0,002 | 16 | 0,01459 | 0,01419 |
+| 0,002 | 32 | **0,01451** | 0,01412 |
+| 0,004 | 32 | 0,01457 | **0,01410** |
+
+**Qual das duas segue.** A treinada com os dados das duas gerações: fez 527,5 pontos, contra 472,5 da outra, em 1.000 partidas rápidas (413 vitórias, 229 empates e 358 derrotas). A diferença é de 19 Elo (intervalo de 95%: 1 a 37). Para repetir o treino:
+
+```
+cargo run --release --example train -- matches/nnue-dados-3 matches/nnue-dados-2 matches/nnue-geracao-3 32 0.004 1
+```
+
+**Verificações da rede escolhida:**
+
+1. **Mesma nota: passou, a menos do arredondamento.** A nota da engine difere da nota do treino em 0,010 peão, em média, e no máximo em 0,064.
+2. **Prevê melhor: passou.** O erro é 0,01410, contra 0,01459 da segunda rede: 3,4% menor. A diferença é de 0,00050 (intervalo de 95%: 0,00046 a 0,00053), acima do mínimo de 0,00002.
+3. **Sem defeito: passou.** Nenhuma das 1.000 partidas rápidas terminou por travamento, lance ilegal ou tempo.
+
 ## Regra de decisão
 
 Teste SPRT contra a versão anterior, com o mesmo tempo para os dois lados: 0 contra +10 Elo, 5% de risco de erro para cada lado, limite de 10.000 partidas, 5 segundos por lado mais 0,05 por lance.
