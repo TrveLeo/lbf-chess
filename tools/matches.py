@@ -92,6 +92,27 @@ def elo_history(log):
     return [(int(games), float(elo), float(margin)) for elo, margin, games in found]
 
 
+def tally(log):
+    """The score of a fastchess log, game by game, for the first engine.
+
+    Its name, the wins, draws and losses so far and the games planned, or None
+    before the first summary, which is what tells the engines apart.
+    """
+    names = re.search(r"^Results of (.+) vs (.+) \(", log, re.MULTILINE)
+    planned = re.search(r"^Started game \d+ of (\d+) ", log, re.MULTILINE)
+    if not (names and planned):
+        return None
+    finished = r"^Finished game \d+ \((.+) vs .+\): (1-0|0-1|1/2-1/2) "
+    counts = collections.Counter()
+    for white, result in re.findall(finished, log, re.MULTILINE):
+        if result == "1/2-1/2":
+            counts["draw"] += 1
+        else:
+            won = (result == "1-0") == (white == names[1])
+            counts["win" if won else "loss"] += 1
+    return names[1], counts["win"], counts["draw"], counts["loss"], int(planned[1])
+
+
 def sprt_history(log):
     """The evidence in each summary of a fastchess log, when it runs an SPRT.
 

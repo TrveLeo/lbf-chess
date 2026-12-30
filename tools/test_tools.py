@@ -101,6 +101,18 @@ class Reading(unittest.TestCase):
             log += "Started game 9 of 60 (New vs Old)\n"
         self.assertEqual(matches.elo_history(log), [(40, -3.5, 41.2), (60, 8.0, 30.0)])
 
+    def test_tally_counts_the_games_for_the_first_engine(self):
+        log = (
+            "Started game 1 of 10 (New 2 vs Old)\n"
+            "Finished game 1 (New 2 vs Old): 1-0 {White mates}\n"
+            "Finished game 2 (Old vs New 2): 0-1 {Black mates}\n"
+            "Finished game 3 (New 2 vs Old): 0-1 {Black mates}\n"
+        )
+        self.assertIsNone(matches.tally(log))
+        log += "Results of New 2 vs Old (5+0.05, NULL, 16MB, openings.pgn):\n"
+        log += "Finished game 4 (Old vs New 2): 1/2-1/2 {Draw by stalemate}\n"
+        self.assertEqual(matches.tally(log), ("New 2", 2, 1, 1, 10))
+
     def test_sprt_history_reads_the_evidence_and_the_limits(self):
         log = "Elo: 8.00 +/- 30.00, nElo: 1.00 +/- 2.00\nLOS: 50.00 %\n"
         log += "Games: 40, Wins: 1, Losses: 1, Draws: 38, Points: 20.0 (50.00 %)\n"

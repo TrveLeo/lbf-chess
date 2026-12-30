@@ -47,6 +47,7 @@ BOARD = 8 * CELL
 LEFT, TOP = 2 * MARGIN + BAR, MARGIN + LINE
 # The chart goes to the right of the board; its left margin holds the scale.
 CHART_LEFT, CHART_WIDTH = LEFT + BOARD + 70, 400
+TALLY = 132  # The score over the charts.
 CHART_GAP = 56  # Between two charts, for the scale of one and the title of the other.
 WIDTH = CHART_LEFT + CHART_WIDTH + 2 * MARGIN
 HEIGHT = TOP + BOARD + 5 * LINE + MARGIN
@@ -139,10 +140,12 @@ def standing(folder):
     games = re.findall(r"Games: (\d+), Wins: (\d+), Losses: (\d+), Draws: (\d+)", log)
     names = re.findall(r"Results of (.+) vs (.+) \(", log)
     evidence = matches.sprt_history(log)
-    if not (elo and games and names):
+    if not (games and names):
         return "Aguardando o primeiro resumo", ""
     total, wins, losses, draws = games[-1]
     first = f"{names[-1][0]}: {wins} V, {draws} E, {losses} D em {total} partidas"
+    if not elo:
+        return first, "Elo sem margem: poucas partidas ou placar desigual demais"
     _, value, margin = elo[-1]
     second = f"Elo {number(value, 0)} ± {margin:.0f}"
     if evidence:
@@ -184,6 +187,7 @@ class Window(Gtk.Window):
         self.status, self.place = ("", ""), ("", "")
         self.folder, self.log_size = None, None
         self.history, self.evidence, self.new_engine = [], [], ""
+        self.tally = None
         self.collection, self.progress_size = None, None
         self.training = []
         self.reviewer, self.review = reviewer, None
@@ -217,6 +221,7 @@ class Window(Gtk.Window):
             names = re.findall(r"Results of (.+) vs .+ \(", text)
             self.new_engine = names[-1] if names else ""
             self.status = standing(self.folder)
+            self.tally = matches.tally(text)
             self.area.queue_draw()
         return True
 
@@ -388,10 +393,14 @@ class Window(Gtk.Window):
         """
         rows = self.history
         title = "Diferença de força estimada (Elo)"
+        start = TOP
+        if self.tally:
+            self.draw_tally(context)
+            start += TALLY
         if len(rows) < 2:
-            self.text(context, title, CHART_LEFT, TOP - 9, INK)
-            text = "O gráfico começa depois de dois resumos."
-            self.text(context, text, CHART_LEFT, TOP + 18, FAINT)
+            self.text(context, title, CHART_LEFT, start - 9, INK)
+            text = "Começa quando houver dois resumos com margem."
+            self.text(context, text, CHART_LEFT, start + 18, FAINT)
             return
         last, value, margin = rows[-1]
         # Early estimates swing too much to fit in the chart.
@@ -399,14 +408,15 @@ class Window(Gtk.Window):
         low = min(0, *(value - margin for _, value, margin in settled))
         high = max(0, *(value + margin for _, value, margin in settled))
         evidence = self.evidence
-        height = (BOARD - CHART_GAP) // 2 if evidence else BOARD
-        self.text(context, title, CHART_LEFT, TOP - 9, INK)
+        room = TOP + BOARD - start
+        height = (room - CHART_GAP) // 2 if evidence else room
+        self.text(context, title, CHART_LEFT, start - 9, INK)
         now = f"{number(value, 0)} ± {margin:.0f}"
-        self.text(context, now, CHART_LEFT + CHART_WIDTH, TOP - 9, INK, True)
+        self.text(context, now, CHART_LEFT + CHART_WIDTH, start - 9, INK, True)
         band = [(games, value + margin) for games, value, margin in rows]
         band += [(games, value - margin) for games, value, margin in reversed(rows)]
         line = [(games, value) for games, value, _ in rows]
-        self.draw_plot(context, TOP, height, last, (low, high), line, band, {0: ""})
+        self.draw_plot(context, start, height, last, (low, high), line, band, {0: ""})
         notes = [
             "Linha: estimativa. Faixa: margem de 95%.",
             "Tracejado: forças iguais.",
@@ -414,7 +424,7 @@ class Window(Gtk.Window):
         ]
         if evidence:
             _, ratio, lower, upper, elo0, elo1 = evidence[-1]
-            top = TOP + height + CHART_GAP
+            top = start + height + CHART_GAP
             self.text(context, "Evidência acumulada (SPRT)", CHART_LEFT, top - 9, INK)
             self.text(context, number(ratio), CHART_LEFT + CHART_WIDTH, top - 9, INK, True)
             line = [(0, 0), *((row[0], row[1]) for row in evidence)]
@@ -434,6 +444,29 @@ class Window(Gtk.Window):
         for row, note in enumerate(notes, 2):
             y = TOP + BOARD + 18 + row * LINE
             self.text(context, note, CHART_LEFT, y, FAINT)
+
+    def draw_tally(self, context):
+        """The score in large type, counted game by game, over the charts."""
+        name, wins, draws, losses, planned = self.tally
+        games = wins + draws + losses
+        self.text(context, f"Placar de {name}", CHART_LEFT, TOP - 9, INK)
+        progress = f"{games} de {planned} partidas"
+        self.text(context, progress, CHART_LEFT + CHART_WIDTH, TOP - 9, INK, True)
+        columns = [("vitórias", wins, ELO), ("empates", draws, FAINT), ("derrotas", losses, ORANGE)]
+        left = CHART_LEFT
+        for column, (label, count, color) in enumerate(columns):
+            x = CHART_LEFT + column * CHART_WIDTH / 4
+            self.text(context, str(count), x, TOP + 40, color, size=38)
+            self.text(context, label, x, TOP + 60, INK)
+            width = CHART_WIDTH * count / max(games, 1)
+            context.set_source_rgb(*color)
+            context.rectangle(left, TOP + 74, width, 14)
+            context.fill()
+            left += width
+        share = f"{100 * (wins + draws / 2) / max(games, 1):.1f}%".replace(".", ",")
+        right = CHART_LEFT + CHART_WIDTH
+        self.text(context, share, right, TOP + 40, INK, True, size=24)
+        self.text(context, "dos pontos", right, TOP + 60, INK, True)
 
     def draw_plot(self, context, top, height, last, span, line, band, limits):
         """A line, with a band behind it, over the games played.
@@ -762,9 +795,9 @@ class Window(Gtk.Window):
         self.text(context, label, MARGIN - 6, TOP + BOARD + 18, INK)
 
     @staticmethod
-    def text(context, text, x, y, color, align_right=False):
+    def text(context, text, x, y, color, align_right=False, size=12):
         context.select_font_face("DejaVu Sans")
-        context.set_font_size(12)
+        context.set_font_size(size)
         if align_right:
             x -= context.text_extents(text).x_advance
         context.set_source_rgb(*color)
