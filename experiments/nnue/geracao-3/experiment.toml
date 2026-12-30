@@ -1,0 +1,21 @@
+# Terceira geração.
+
+[new]
+name = "terceira rede"
+revision = "ad5d33ed833792cb430648e4d0304091e06cf977"
+
+[base]
+name = "1.4.0"
+revision = "14b6cbb4a88b3254c855756ef16c9bead8f8df4c"
+
+[test]
+tc = "5+0.05"   # segundos por lado + segundos por lance
+hash = 16       # MB por engine
+seed = 11       # sorteio das aberturas
+
+[sprt]
+elo0 = 0
+elo1 = 10
+alpha = 0.05
+beta = 0.05
+max_games = 10000
