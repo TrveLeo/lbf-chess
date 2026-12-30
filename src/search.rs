@@ -85,8 +85,8 @@ const CHECK_DEPTH: u32 = 8;
 
 /// Null move: how many half-moves less to look ahead after giving the turn
 /// away, besides the turn itself.
-fn null_cut(_depth: u32) -> u32 {
-    2
+fn null_cut(depth: u32) -> u32 {
+    3 + depth / 4
 }
 
 /// Searches one half-move ahead, then two, and so on until a limit is reached

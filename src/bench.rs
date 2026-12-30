@@ -81,7 +81,7 @@ mod tests {
             null_move: true,
             ..lone_king
         };
-        assert_eq!(bench(engine::DEFAULT_HASH, null_move), 226_178);
+        assert_eq!(bench(engine::DEFAULT_HASH, null_move), 222_805);
     }
 
     #[test]

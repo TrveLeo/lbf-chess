@@ -93,6 +93,20 @@ Para repetir: `cargo run --release --example measure -- 100 8 7 History+LMR+NNUE
 - As três regras acertaram as 38 de final, como a 1.5.0. Na de meio de jogo (Sämisch contra Nimzowitsch, 1923), a média e a forte jogaram Be7, que não estava na lista. A lista só tinha cinco lances; conferindo todos, 34 dos 49 ganham, e Be7 é um deles. Contamos como acerto, e a mudança prevista não foi necessária.
 - **A lista não prova que a proteção ajuda.** Uma versão da engine sem proteção nenhuma também acertou tudo, mesmo com muito menos tempo. Essas posições são fáceis demais para separar as duas. O que mostra a proteção funcionando são dois testes do código, que falham quando ela é retirada.
 
+### Escolha da regra
+
+1.000 partidas rápidas de cada regra contra a 1.5.0 (1 segundo por lado, mais 0,01 por lance), com as mesmas aberturas:
+
+| Regra | Vitórias | Empates | Derrotas | Elo (intervalo de 95%) | Distância média (com / sem) |
+|---|---|---|---|---|---|
+| Leve | 458 | 227 | 315 | +50 (32 a 68) | 6,30 / 5,85 |
+| Média | 472 | 229 | 299 | +61 (43 a 78) | 6,44 / 5,84 |
+| **Forte** | 494 | 203 | 303 | **+67 (50 a 85)** | 6,57 / 5,87 |
+
+Fica a forte, a de maior estimativa. Os intervalos se sobrepõem: isso não prova que ela seja a melhor das três. Nenhuma partida terminou por travamento, lance ilegal ou tempo.
+
+A distância média usa os 40 primeiros lances de cada lado, sem os de abertura nem as buscas que acharam mate. O computador estava em uso leve durante as partidas, o que afeta os dois lados do mesmo jeito. Com a regra forte, o `bench` com a opção ligada é 222.805.
+
 ## Regra de decisão
 
 Teste SPRT, 0 contra +10 Elo, 5% de risco de erro para cada lado, limite de 10.000 partidas, 5 segundos por lado mais 0,05 por lance, semente 13.
