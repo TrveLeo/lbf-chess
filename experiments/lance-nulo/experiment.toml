@@ -1,0 +1,22 @@
+# Lance nulo, com a regra forte.
+
+[new]
+name = "com lance nulo"
+revision = "2a3d53ae4926e5404849c1bc15bbf0f1c7e28021"
+options = { NullMove = true }
+
+[base]
+name = "sem lance nulo"
+revision = "2a3d53ae4926e5404849c1bc15bbf0f1c7e28021"
+
+[test]
+tc = "5+0.05"   # segundos por lado + segundos por lance
+hash = 16       # MB por engine
+seed = 13       # sorteio das aberturas
+
+[sprt]
+elo0 = 0
+elo1 = 10
+alpha = 0.05
+beta = 0.05
+max_games = 10000
