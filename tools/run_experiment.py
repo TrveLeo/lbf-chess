@@ -28,7 +28,6 @@ import tarfile
 import tomllib
 
 import matches
-import plot
 import stats
 
 BUILDS = matches.ROOT / "target/revisions"
@@ -205,6 +204,8 @@ def main():
     (out / "result.json").write_text(
         json.dumps(result, indent=2, ensure_ascii=False) + "\n"
     )
+    import plot  # needs matplotlib, which the tests do without
+
     plot.draw(results.pairs, limits, out)
     print(json.dumps(result, indent=2, ensure_ascii=False))
     if results.problems:
