@@ -1,0 +1,79 @@
+{
+  "version": "1.7.0",
+  "status": "approved",
+  "reference": false,
+  "attempt": 1,
+  "ladder_round": 1,
+  "experiment": "experiments/pvs",
+  "source": [
+    "3c59eca8d15955a7bb88138112538d960c7f1450",
+    "fd8a2cf1da2cde82e9a4ad9fee70d54c41709db2",
+    "ea9582ec8c3e866b68d526700d23065d3374e9d2"
+  ],
+  "layers": {
+    "registration": {
+      "passed": true,
+      "when": "2026-12-31T09:34:57-03:00",
+      "commit": "2b29d2f3a053157d0af46de9c4e3d5df4693faa4",
+      "kind": "gain",
+      "sprt": {
+        "elo0": 0,
+        "elo1": 10,
+        "alpha": 0.05,
+        "beta": 0.05,
+        "max_games": 10000
+      }
+    },
+    "correctness": {
+      "passed": true,
+      "when": "2026-12-31T09:37:30-03:00",
+      "commit": "296e69a4737364a32ec5f0fbeb78b2169468f2f8",
+      "failures": []
+    },
+    "robustness": {
+      "passed": true,
+      "when": "2026-12-31T09:39:50-03:00",
+      "games": 200,
+      "defects": {},
+      "folder": "matches/validacao-1.7.0-1-robustez"
+    },
+    "cheap_test": {
+      "passed": true,
+      "when": "2026-12-31T09:40:01-03:00",
+      "evidence": "Critério de experiments/pvs/README.md: na distância 10, o total de posições visitadas precisa diminuir. Em 300 posições (semente 22), caiu para 82,0% da 1.6.0, e o tempo, para 83%; na distância 8, para 85,3%. Conferência: bench 222805 com a opção desligada e 165571 ligada; sem LMR, lance nulo, tabela e histórico, mesma nota e mesmo lance em 180 posições. Medidas no commit fa474c9."
+    },
+    "strength": {
+      "passed": true,
+      "when": "2026-12-31T10:28:01-03:00",
+      "accepted": "elo1",
+      "elo": 33.1,
+      "elo_95_low": 14.3,
+      "elo_95_high": 52.2,
+      "games": 842,
+      "bench": [
+        165571,
+        222805
+      ],
+      "defects": {}
+    },
+    "outside": {
+      "passed": true,
+      "when": "2026-12-31T16:40:21-03:00",
+      "verdict": "approved",
+      "commit": "7a0b6118d3a2aeff9134829e4647bef58b416f4a",
+      "bench": 165571,
+      "sha256": "b1d191f8f8f4d1bc2b946d3e34030481488135b5b10e783323fc0fc61eea9536",
+      "result": "experiments/escada-stockfish/1.7.0.json"
+    },
+    "release": {
+      "passed": true,
+      "when": "2026-12-31T16:43:18-03:00",
+      "games": 80,
+      "defects": {},
+      "folder": "matches/validacao-1.7.0-1-lancamento",
+      "sha256": "b1d191f8f8f4d1bc2b946d3e34030481488135b5b10e783323fc0fc61eea9536",
+      "bench": 165571
+    }
+  },
+  "history": []
+}
