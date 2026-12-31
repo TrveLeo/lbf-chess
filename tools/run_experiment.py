@@ -11,6 +11,10 @@ be on record before the games.
 
 Writes result.json and two charts to the experiment folder. The games and the
 full log stay in matches/name, outside version control.
+
+An experiment may register a second test, in [second], for when the first one
+does not find the gain. `--second` plays it, with its own openings, and writes
+to the folder segundo-teste. The games of the first test do not count in it.
 """
 
 import argparse
@@ -29,6 +33,7 @@ import stats
 
 BUILDS = matches.ROOT / "target/revisions"
 BENCH_HASH = 16  # What the engine uses when not told otherwise.
+SECOND = "segundo-teste"
 
 
 def build(revision):
@@ -78,6 +83,31 @@ def fastchess_verdict(log):
     return f"elo{found[1]}" if found else None
 
 
+def defects(result):
+    endings = result["endings"].items()
+    return {end: n for end, n in endings if end not in matches.CLEAN_ENDINGS}
+
+
+def finished(result, sprt):
+    """Whether the test stopped by its own rule, and not by an interruption."""
+    return result["accepted"] is not None or result["games"] >= sprt["max_games"]
+
+
+def why_not_second(config, first):
+    """What forbids the second test after this first result, or None."""
+    if "second" not in config:
+        return "no second test was registered"
+    if first is None or not finished(first, config["sprt"]):
+        return "the first test has not finished"
+    if first["config"] != config:
+        return "the experiment changed after its first test"
+    if defects(first):
+        return "the first test had defects"
+    if first["accepted"] == "elo1":
+        return "the first test already found the gain"
+    return None
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("experiment", type=pathlib.Path)
@@ -85,17 +115,31 @@ def main():
     parser.add_argument(
         "--cpus", required=True, help="CPUs to use, one game each, e.g. 0,2,4,6"
     )
+    parser.add_argument(
+        "--second", action="store_true", help="play the second test registered"
+    )
     args = parser.parse_args()
     fastchess = matches.find_fastchess(parser, args.fastchess)
     folder = args.experiment.resolve()
     config = tomllib.loads((folder / "experiment.toml").read_text())
-    if matches.git("status", "--porcelain", "--", str(folder), "tools"):
+    test, sprt, out, name = config["test"], config["sprt"], folder, folder.name
+    registration = [folder]
+    if args.second:
+        file = folder / "result.json"
+        first = json.loads(file.read_text()) if file.exists() else None
+        if reason := why_not_second(config, first):
+            parser.error(reason)
+        sprt = config["second"]
+        test = {**test, "seed": sprt["seed"]}
+        out, name = folder / SECOND, f"{name}-{SECOND}"
+        # The result of the first test may still be waiting for a commit.
+        registration = [folder / "README.md", folder / "experiment.toml"]
+    if matches.git("status", "--porcelain", "--", *map(str, registration), "tools"):
         parser.error("commit the experiment and the tools first")
-    if (folder / "result.json").exists():
+    if (out / "result.json").exists():
         parser.error("this experiment already has a result")
 
     registered = matches.git("rev-parse", "HEAD")
-    test, sprt = config["test"], config["sprt"]
     limits = {key: sprt[key] for key in ("elo0", "elo1", "alpha", "beta")}
     # The first engine is the one under test.
     sides = [config["new"], config["base"]]
@@ -114,7 +158,7 @@ def main():
             }
         )
 
-    raw = matches.ROOT / "matches" / folder.name
+    raw = matches.ROOT / "matches" / name
     raw.mkdir(parents=True)  # Never overwrite earlier games.
     started = datetime.datetime.now().astimezone()
     line = matches.command(
@@ -157,10 +201,11 @@ def main():
         "processor": matches.processor(),
         "config": config,
     }
-    (folder / "result.json").write_text(
+    out.mkdir(exist_ok=True)
+    (out / "result.json").write_text(
         json.dumps(result, indent=2, ensure_ascii=False) + "\n"
     )
-    plot.draw(results.pairs, limits, folder)
+    plot.draw(results.pairs, limits, out)
     print(json.dumps(result, indent=2, ensure_ascii=False))
     if results.problems:
         sys.exit(f"games with problems, the result is not valid: {results.problems}")

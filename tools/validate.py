@@ -41,7 +41,8 @@ LAYERS = (
     "outside", "release",
 )  # fmt: skip
 TECHNIQUE = LAYERS[:5]  # Layers that lose their value when the engine changes.
-SPRTS = {(0, 10): "gain", (-10, 0): "no regression"}
+GAIN, NO_REGRESSION = (0, 10), (-10, 0)
+SPRTS = {GAIN: "gain", NO_REGRESSION: "no regression"}
 QUICK = "1+0.01"
 ROBUSTNESS_GAMES, RELEASE_GAMES = 200, 80
 CHECKS = (
@@ -150,6 +151,19 @@ def allow(state, reason):
 # The layers. Each one returns whether it passed and the evidence.
 
 
+def check_second(config):
+    """A second test may only ask if a technique without a gain does harm."""
+    first, second = config["sprt"], config["second"]
+    if (first["elo0"], first["elo1"]) != GAIN:
+        raise Refused("only a test of gain may have a second test")
+    if (second["elo0"], second["elo1"]) != NO_REGRESSION:
+        raise Refused(f"the second test must be {NO_REGRESSION}")
+    if max(second["alpha"], second["beta"]) > 0.05:
+        raise Refused("the second test must have 5% risks")
+    if second["seed"] == config["test"]["seed"]:
+        raise Refused("the second test needs another seed")
+
+
 def registration(state, args):
     folder = ROOT / state["experiment"]
     files = [f"{state['experiment']}/{name}" for name in ("README.md", "experiment.toml")]
@@ -169,7 +183,11 @@ def registration(state, args):
             raise Refused("the experiment changed after its games")
     if kind is None or max(sprt["alpha"], sprt["beta"]) > 0.05:
         raise Refused(f"the strength test must be one of {list(SPRTS)}, with 5% risks")
-    return True, {"commit": commit, "kind": kind, "sprt": sprt}
+    evidence = {"commit": commit, "kind": kind, "sprt": sprt}
+    if "second" in config:
+        check_second(config)
+        evidence["second"] = config["second"]
+    return True, evidence
 
 
 def check_code(revision):
@@ -233,27 +251,41 @@ def cheap_test(state, args):
     raise Refused('say what the cheap test showed: cheap "..." or cheap --failed "..."')
 
 
-def strength(state, args):
-    folder = ROOT / state["experiment"]
-    if not (folder / "result.json").exists():
+def strength_test(state, args, second=False):
+    """Plays one of the registered tests, if needed. Returns pass and evidence."""
+    config, folder = config_of(state), ROOT / state["experiment"]
+    file = folder / (run_experiment.SECOND if second else "") / "result.json"
+    if not file.exists():
         command = [
             sys.executable, "-B", ROOT / "tools/run_experiment.py", folder,
             "--cpus", args.cpus, "--fastchess", args.fastchess,
         ]  # fmt: skip
-        subprocess.run(command)  # Its result tells if there were defects.
-    if not (folder / "result.json").exists():
+        # Its result tells if there were defects.
+        subprocess.run([*command, "--second"] if second else command)
+    if not file.exists():
         raise Refused("the strength test did not finish")
-    result = json.loads((folder / "result.json").read_text())
-    if result["config"] != config_of(state):
+    result = json.loads(file.read_text())
+    if result["config"] != config:
         raise Refused("the result belongs to another configuration")
-    endings = result["endings"].items()
-    defects = {end: n for end, n in endings if end not in matches.CLEAN_ENDINGS}
+    if not run_experiment.finished(result, config["second" if second else "sprt"]):
+        raise Refused("the strength test was interrupted")
     evidence = {
         key: result[key]
         for key in ("accepted", "elo", "elo_95_low", "elo_95_high", "games")
     }
     evidence["bench"] = [engine["bench"] for engine in result["engines"]]
-    return result["accepted"] == "elo1" and not defects, {**evidence, "defects": defects}
+    evidence["defects"] = run_experiment.defects(result)
+    return result["accepted"] == "elo1" and not evidence["defects"], evidence
+
+
+def strength(state, args):
+    ok, first = strength_test(state, args)
+    if ok or first["defects"] or "second" not in config_of(state):
+        return ok, first
+    # No gain, but the experiment said beforehand what to try in this case.
+    print("strength: no gain found, going on to the second test", flush=True)
+    ok, second = strength_test(state, args, second=True)
+    return ok, {**second, "kind": SPRTS[NO_REGRESSION], "first_test": first}
 
 
 def outside(state, args):

@@ -654,6 +654,89 @@ class Validating(unittest.TestCase):
         with self.assertRaises(validate.Refused):
             self.play({}, ["newer"])  # Already approved.
 
+    CONFIG = {
+        "test": {"seed": 1},
+        "sprt": {"elo0": 0, "elo1": 10, "alpha": 0.05, "beta": 0.05, "max_games": 100},
+        "second": {
+            "seed": 2, "elo0": -10, "elo1": 0, "alpha": 0.05, "beta": 0.05, "max_games": 100
+        },
+    }  # fmt: skip
+
+    def result(self, accepted, games=50, config=None, endings=None):
+        return {
+            "accepted": accepted, "games": games, "elo": 0, "elo_95_low": 0,
+            "elo_95_high": 0, "endings": endings or {"normal": games},
+            "engines": [{"bench": 1}, {"bench": 2}], "config": config or self.CONFIG,
+        }  # fmt: skip
+
+    def test_the_second_test_must_ask_only_if_the_technique_does_harm(self):
+        validate.check_second(self.CONFIG)
+        for part, change in (
+            ("second", {"seed": 1}),
+            ("second", {"elo0": 0, "elo1": 10}),
+            ("second", {"alpha": 0.1}),
+            ("sprt", {"elo0": -10, "elo1": 0}),
+        ):
+            config = {**self.CONFIG, part: {**self.CONFIG[part], **change}}
+            with self.assertRaises(validate.Refused):
+                validate.check_second(config)
+
+    def test_the_second_test_needs_a_first_one_that_ended_without_a_gain(self):
+        refusal = validate.run_experiment.why_not_second
+        self.assertIsNone(refusal(self.CONFIG, self.result("elo0")))
+        self.assertIsNone(refusal(self.CONFIG, self.result(None, games=100)))
+        without = {key: self.CONFIG[key] for key in ("test", "sprt")}
+        for config, first in (
+            (self.CONFIG, None),
+            (self.CONFIG, self.result("elo1")),
+            (self.CONFIG, self.result(None)),  # Interrupted.
+            (self.CONFIG, self.result("elo0", endings={"illegal move": 1})),
+            (without, self.result("elo0", config=without)),
+            (self.CONFIG, self.result("elo0", config=without)),  # Added later.
+        ):
+            self.assertIsNotNone(refusal(config, first))
+
+    def strength(self, first, second=None, config=None):
+        """The strength layer with these results already on disk."""
+        with tempfile.TemporaryDirectory() as temporary:
+            folder = pathlib.Path(temporary) / self.state["experiment"]
+            for result, place in (
+                (first, folder),
+                (second, folder / validate.run_experiment.SECOND),
+            ):
+                if result:
+                    place.mkdir(parents=True)
+                    (place / "result.json").write_text(json.dumps(result))
+            fakes = {
+                "ROOT": pathlib.Path(temporary),
+                "config_of": lambda state: config or self.CONFIG,
+                "print": lambda *a, **k: None,
+            }
+            with unittest.mock.patch.multiple(validate, create=True, **fakes):
+                return validate.strength(self.state, None)
+
+    def test_no_gain_goes_on_to_the_second_test_only_if_registered(self):
+        ok, evidence = self.strength(self.result("elo1"), self.result("elo0"))
+        self.assertTrue(ok)
+        self.assertNotIn("first_test", evidence)
+        ok, evidence = self.strength(self.result("elo0", 60), self.result("elo1", 70))
+        self.assertTrue(ok)
+        self.assertEqual((evidence["games"], evidence["first_test"]["games"]), (70, 60))
+        self.assertEqual(evidence["kind"], "no regression")
+        for second in (self.result("elo0"), self.result(None, games=100)):
+            self.assertFalse(self.strength(self.result("elo0"), second)[0])
+        without = {key: self.CONFIG[key] for key in ("test", "sprt")}
+        first = self.result("elo0", config=without)
+        self.assertFalse(self.strength(first, self.result("elo1"), without)[0])
+
+    def test_defects_and_interruptions_do_not_lead_to_the_second_test(self):
+        broken = self.result("elo0", endings={"illegal move": 1})
+        ok, evidence = self.strength(broken, self.result("elo1"))
+        self.assertFalse(ok)
+        self.assertTrue(evidence["defects"])
+        with self.assertRaises(validate.Refused):
+            self.strength(self.result(None), self.result("elo1"))
+
     def test_every_layer_exists(self):
         for layer in validate.LAYERS:
             self.assertTrue(callable(getattr(validate, layer)))

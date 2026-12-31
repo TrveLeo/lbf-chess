@@ -19,3 +19,13 @@ elo1 = 10
 alpha = 0.05
 beta = 0.05
 max_games = 10000
+
+# Opcional: segundo teste, só jogado se o primeiro não aceitar o ganho. Pergunta
+# se a técnica ao menos não piora a engine. Regras em validations/README.md.
+# [second]
+# seed = 2        # outro sorteio de aberturas
+# elo0 = -10
+# elo1 = 0
+# alpha = 0.05
+# beta = 0.05
+# max_games = 10000
