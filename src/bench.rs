@@ -81,7 +81,12 @@ mod tests {
             ..lone_king
         };
         assert_eq!(bench(engine::DEFAULT_HASH, null_move), 222_805);
-        assert_eq!(null_move, Techniques::default());
+        let pvs = Techniques {
+            pvs: true,
+            ..null_move
+        };
+        assert_eq!(bench(engine::DEFAULT_HASH, pvs), 165_571);
+        assert_eq!(pvs, Techniques::default());
     }
 
     #[test]

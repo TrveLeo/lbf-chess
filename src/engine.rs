@@ -46,6 +46,7 @@ impl Default for Techniques {
             nnue: true,
             repetition: true,
             null_move: true,
+            pvs: true,
             lone_king: true,
             ..Techniques::NONE
         }
