@@ -99,6 +99,13 @@ Os dados completos estão em [result.json](result.json).
 
 Com o mesmo tempo, a engine enxergou um pouco mais longe: 9,51 meios-lances por jogada, em média, contra 9,23 do adversário. A conta usa os 40 primeiros lances de cada lado, sem os de abertura nem as buscas que acharam mate. É o que a hipótese previa: a economia é pequena, porque o LMR e o lance nulo já fecham a janela na maior parte da busca, e o ganho é modesto. Com o [lance nulo](../lance-nulo/), a diferença tinha sido de 1,26 meio-lance.
 
+## Condições das partidas
+
+As partidas foram jogadas em um notebook, em 31/12/2026. Os arquivos de resultado não registram dois fatos:
+
+- **Bateria.** O teste de força rodou inteiro fora da tomada. As duas versões jogaram ao mesmo tempo, nas mesmas condições, e a comparação entre elas continua justa. No [match contra o Stockfish](../escada-stockfish/1.7.0.json), que valida a versão 1.7.0, os primeiros minutos do nível 2400 também foram na bateria, e a energia caiu por instantes algumas vezes durante os níveis 2400 e 2600.
+- **Pausa.** O match contra o Stockfish parou por 72 minutos entre os níveis 2600 e 2800, a pedido do autor. O nível 2800 não tinha começado, e nenhuma partida foi interrompida, descartada ou repetida.
+
 ## Limites
 
 - O teste para assim que decide, então a estimativa de Elo tende a exagerar um pouco.
