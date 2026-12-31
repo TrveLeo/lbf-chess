@@ -12,6 +12,7 @@ one and then moves on to the next. The bar shows the scores the engines gave
 while playing, and the chart shows the summaries that fastchess writes every few
 games: nothing is calculated again and the match is not disturbed. In a
 collection, the charts show the statistics that selfplay writes for each batch.
+In a match of run_ladder.py, the score has a line for each level.
 While examples/train.rs trains a network, there is no game to show, and the
 window has the errors of each pass.
 
@@ -37,6 +38,7 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import Gdk, GLib, Gtk
 
 import collection
+import ladder
 import live_review
 import matches
 import replay
@@ -48,6 +50,7 @@ LEFT, TOP = 2 * MARGIN + BAR, MARGIN + LINE
 # The chart goes to the right of the board; its left margin holds the scale.
 CHART_LEFT, CHART_WIDTH = LEFT + BOARD + 70, 400
 TALLY = 132  # The score over the charts.
+LEVELS, LEVEL = 40, 54  # The score by level: its header and each line.
 CHART_GAP = 56  # Between two charts, for the scale of one and the title of the other.
 WIDTH = CHART_LEFT + CHART_WIDTH + 2 * MARGIN
 HEIGHT = TOP + BOARD + 5 * LINE + MARGIN
@@ -154,6 +157,10 @@ def standing(folder):
     return first, second
 
 
+def percent(value):
+    return "–" if value is None else f"{value:.1f}%".replace(".", ",")
+
+
 def thousands(value):
     return f"{value:,.0f}".replace(",", ".")
 
@@ -188,6 +195,7 @@ class Window(Gtk.Window):
         self.folder, self.log_size = None, None
         self.history, self.evidence, self.new_engine = [], [], ""
         self.tally = None
+        self.ladder, self.ladders = None, ladder.Reader()
         self.collection, self.progress_size = None, None
         self.training = []
         self.reviewer, self.review = reviewer, None
@@ -222,6 +230,10 @@ class Window(Gtk.Window):
             self.new_engine = names[-1] if names else ""
             self.status = standing(self.folder)
             self.tally = matches.tally(text)
+            self.area.queue_draw()
+        found = self.ladders.read(self.folder) if self.folder else None
+        if found != self.ladder:
+            self.ladder = found
             self.area.queue_draw()
         return True
 
@@ -394,7 +406,10 @@ class Window(Gtk.Window):
         rows = self.history
         title = "Diferença de força estimada (Elo)"
         start = TOP
-        if self.tally:
+        if self.ladder:
+            self.draw_ladder(context)
+            start += LEVELS + LEVEL * len(self.ladder.levels) + CHART_GAP - LINE
+        elif self.tally:
             self.draw_tally(context)
             start += TALLY
         if len(rows) < 2:
@@ -463,10 +478,52 @@ class Window(Gtk.Window):
             context.rectangle(left, TOP + 74, width, 14)
             context.fill()
             left += width
-        share = f"{100 * (wins + draws / 2) / max(games, 1):.1f}%".replace(".", ",")
+        share = percent(100 * (wins + draws / 2) / max(games, 1))
         right = CHART_LEFT + CHART_WIDTH
         self.text(context, share, right, TOP + 40, INK, True, size=24)
         self.text(context, "dos pontos", right, TOP + 60, INK, True)
+
+    def draw_ladder(self, context):
+        """The score in every level, next to the reference and the least to pass."""
+        found, right = self.ladder, CHART_LEFT + CHART_WIDTH
+        self.text(context, f"{found.name} contra {found.opponent}", CHART_LEFT, TOP - 9, INK)
+        progress = f"{found.games} de {found.planned * len(found.levels)}"
+        self.text(context, progress, right, TOP - 9, INK, True)
+
+        def line(y, cells):
+            # Each column ends in one of these places, but the first starts in it.
+            for x, (text, color, size) in zip((0, 105, 150, 195, 270, 340, 400), cells):
+                self.text(context, text, CHART_LEFT + x, y, color, x > 0, size)
+
+        names = ("nível", "vitórias", "emp.", "derr.", "pontos", "referência", "mínimo")
+        line(TOP + 16, [(name, FAINT, 11) for name in names])
+        for row, level in enumerate(found.levels):
+            y = TOP + LEVELS + row * LEVEL
+            ink = INK if level.started else FAINT
+            cells = [
+                (str(level.elo), ink, 18),
+                (str(level.wins), ELO, 18),
+                (str(level.draws), ink, 18),
+                (str(level.losses), ORANGE, 18),
+                (percent(level.share), ink, 18),
+                (percent(level.reference), FAINT, 13),
+                (percent(level.fail_below), FAINT, 13),
+            ]
+            line(y, cells)
+            context.set_source_rgb(0.22, 0.22, 0.22)
+            context.rectangle(CHART_LEFT, y + 9, CHART_WIDTH, 10)
+            context.fill()
+            left = CHART_LEFT
+            counts = ((level.wins, ELO), (level.draws, FAINT), (level.losses, ORANGE))
+            for count, color in counts:
+                width = CHART_WIDTH * count / found.planned
+                context.set_source_rgb(*color)
+                context.rectangle(left, y + 9, width, 10)
+                context.fill()
+                left += width
+            if level.games < found.planned:
+                note = f"{level.games} de {found.planned}" if level.started else "aguardando"
+                self.text(context, note, right, y + 32, FAINT, True, size=11)
 
     def draw_plot(self, context, top, height, last, span, line, band, limits):
         """A line, with a band behind it, over the games played.
@@ -760,9 +817,7 @@ class Window(Gtk.Window):
             y = top + row * LINE
             self.text(context, view["name"][:30], CHART_LEFT, y, FAINT)
             for x, side in zip(columns, ("white", "black")):
-                value = view["accuracy"][side]
-                text = "–" if value is None else f"{value:.1f}%".replace(".", ",")
-                self.text(context, text, x, y, INK, True)
+                self.text(context, percent(view["accuracy"][side]), x, y, INK, True)
 
     def mark(self, context, label, x, y, radius):
         sign, _, color = LABELS[label]

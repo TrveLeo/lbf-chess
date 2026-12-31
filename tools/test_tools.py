@@ -13,6 +13,7 @@ import unittest
 import unittest.mock
 
 import collection
+import ladder
 import live_review
 import load
 import matches
@@ -553,6 +554,72 @@ class Ladder(unittest.TestCase):
         self.assertEqual(len(ours), config["match"]["pairs"])
         self.assertEqual(len(set(ours)), len(ours))
         self.assertFalse(set(ours) & set(finals(matches.OPENINGS)))
+
+
+class FollowingLadders(unittest.TestCase):
+    CONFIG = {
+        "match": {"pairs": 10},
+        "stockfish": {"name": "Other"},
+        "level": [
+            {"elo": 2400, "reference": 15, "fail_below": 12},
+            {"elo": 2600, "reference": 9, "fail_below": 6},
+        ],
+    }
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = pathlib.Path(folder.name)
+
+    def level(self, name, *results, config=CONFIG):
+        """Writes the games of a level: who had White and the result."""
+        folder = self.root / name
+        folder.mkdir(exist_ok=True)
+        command = ["fastchess", "-engine", "name=New 2", "-engine", "name=Other (2400)"]
+        setup = {"config": config, "command": command}
+        (folder / "setup.json").write_text(json.dumps(setup))
+        games = [
+            f'[Event "x"]\n[White "{white}"]\n[Result "{result}"]\n\n1. e4 {result}\n\n'
+            for white, result in results
+        ]
+        (folder / "games.pgn").write_text("".join(games))
+        return folder
+
+    def test_every_level_is_counted_from_the_folder_of_one(self):
+        self.level("ladder-2-2400", ("New 2", "1-0"), ("Other (2400)", "0-1"))
+        results = [("New 2", "0-1"), ("Other (2600)", "1/2-1/2"), ("New 2", "*")]
+        found = ladder.Reader().read(self.level("ladder-2-2600", *results))
+        self.assertEqual((found.name, found.opponent), ("New 2", "Other"))
+        self.assertEqual((found.planned, found.games), (20, 4))
+        first, second = found.levels
+        self.assertEqual((first.wins, first.draws, first.losses), (2, 0, 0))
+        self.assertEqual((second.wins, second.draws, second.losses), (0, 1, 1))
+        self.assertEqual((first.share, second.share), (100, 25))
+        self.assertEqual((first.reference, first.fail_below), (75, 60))
+
+    def test_a_level_to_be_played_has_no_score(self):
+        found = ladder.Reader().read(self.level("ladder-2-2400"))
+        self.assertEqual([level.started for level in found.levels], [True, False])
+        self.assertEqual([level.share for level in found.levels], [None, None])
+
+    def test_new_games_are_counted(self):
+        reader = ladder.Reader()
+        folder = self.level("ladder-2-2400", ("New 2", "1-0"))
+        self.assertEqual(reader.read(folder).games, 1)
+        self.level("ladder-2-2400", ("New 2", "1-0"), ("New 2", "0-1"))
+        self.assertEqual(reader.read(folder).games, 2)
+
+    def test_a_calibration_has_no_bands(self):
+        config = self.CONFIG | {"level": [{"elo": 2400}]}
+        found = ladder.Reader().read(self.level("ladder-1-2400", config=config))
+        self.assertIsNone(found.levels[0].reference)
+        self.assertIsNone(found.levels[0].fail_below)
+
+    def test_other_matches_and_games_set_aside_are_not_a_ladder(self):
+        reader = ladder.Reader()
+        self.assertIsNone(reader.read(self.level("ladder-2-2400-interrupted-1")))
+        self.assertIsNone(reader.read(self.level("ladder-2-2400", config={})))
+        self.assertIsNone(reader.read(self.root))
 
 
 class Validating(unittest.TestCase):
