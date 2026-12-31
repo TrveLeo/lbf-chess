@@ -81,4 +81,27 @@ Se alguma partida terminar por travamento, lance ilegal ou tempo, o resultado n�
 
 ## Resultado
 
-*A preencher.*
+**Funcionou.** O primeiro teste aceitou +10 Elo depois de 842 partidas, em 48 minutos. Pela regra acima, a próxima versão recebe o PVS, e o segundo teste não é necessário.
+
+| Vitórias | Empates | Derrotas | Elo (intervalo de 95%) |
+|---|---|---|---|
+| 340 | 242 | 260 | +33 (14 a 52) |
+
+Nenhuma partida terminou por travamento, lance ilegal ou tempo.
+
+![Diferença de força estimada ao longo das partidas](elo.png)
+
+![Evidência acumulada no teste SPRT](sprt.png)
+
+Os dados completos estão em [result.json](result.json).
+
+## Por quê
+
+Com o mesmo tempo, a engine enxergou um pouco mais longe: 9,51 meios-lances por jogada, em média, contra 9,23 do adversário. A conta usa os 40 primeiros lances de cada lado, sem os de abertura nem as buscas que acharam mate. É o que a hipótese previa: a economia é pequena, porque o LMR e o lance nulo já fecham a janela na maior parte da busca, e o ganho é modesto. Com o [lance nulo](../lance-nulo/), a diferença tinha sido de 1,26 meio-lance.
+
+## Limites
+
+- O teste para assim que decide, então a estimativa de Elo tende a exagerar um pouco.
+- O teste mostra que há ganho, mas não o tamanho exato: o intervalo vai de 14 a 52.
+- A distância média é compatível com a hipótese, mas não prova que todo o ganho venha dela.
+- O resultado vale para a LBF Chess neste ritmo de jogo. Outra engine, ou partidas mais longas, podem ter outro ganho.

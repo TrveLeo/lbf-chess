@@ -17,6 +17,7 @@ Cada pasta guarda um experimento: a pergunta, a configuração e o resultado, se
 | [repeticao](repeticao/) | A engine pode parar de empatar partidas ganhas por repetição? | Sim: não piora a engine, e, com ela, nenhuma grande vantagem acabou em repetição. Entra na versão 1.3.1 |
 | [rei-sozinho](rei-sozinho/) | A engine pode aprender a dar mate em um rei sozinho? | Sim: a versão anterior deixou de ganhar 14 finais ganhos, e a regra, nenhum. Não piora a engine; o ganho de força, se houver, é pequeno. Entra na próxima versão |
 | [lance-nulo](lance-nulo/) | Dar a vez ao adversário ajuda a descartar ramos? | Sim: +88 Elo (57 a 121) em 354 partidas. A versão 1.6 recebe o lance nulo |
+| [pvs](pvs/) | Basta provar que os outros lances não são melhores? | Sim: +33 Elo (14 a 52) em 842 partidas. A versão 1.7 recebe o PVS |
 
 ## Como funciona
 
