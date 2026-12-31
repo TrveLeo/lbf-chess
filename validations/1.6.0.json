@@ -1,0 +1,79 @@
+{
+  "version": "1.6.0",
+  "status": "approved",
+  "reference": true,
+  "attempt": 1,
+  "ladder_round": 1,
+  "experiment": "experiments/lance-nulo",
+  "source": [
+    "1bca237cd27004c1341be997b46dfc3b7e2ec1b9",
+    "142ea2bfbaed1bc6c435d06635e175a7989c3224",
+    "d4f23a74225865cba15b54026950cc7768be137f"
+  ],
+  "layers": {
+    "registration": {
+      "passed": true,
+      "when": "2026-12-30T19:07:08-03:00",
+      "commit": "302a4aa3f4edcceac1a4905ca93b298f5232d2f1",
+      "kind": "gain",
+      "sprt": {
+        "elo0": 0,
+        "elo1": 10,
+        "alpha": 0.05,
+        "beta": 0.05,
+        "max_games": 10000
+      }
+    },
+    "correctness": {
+      "passed": true,
+      "when": "2026-12-30T19:08:06-03:00",
+      "commit": "2a3d53ae4926e5404849c1bc15bbf0f1c7e28021",
+      "failures": []
+    },
+    "robustness": {
+      "passed": true,
+      "when": "2026-12-30T19:10:27-03:00",
+      "games": 200,
+      "defects": {},
+      "folder": "matches/validacao-1.6.0-1-robustez"
+    },
+    "cheap_test": {
+      "passed": true,
+      "when": "2026-12-30T19:11:35-03:00",
+      "evidence": "Critério de experiments/lance-nulo: a contagem de posições tinha de diminuir. Na distância 8 caiu para 61%, 54% e 52% nas regras leve, média e forte. Mates elementares e lista de zugzwang sem sinal de defeito."
+    },
+    "strength": {
+      "passed": true,
+      "when": "2026-12-30T19:11:42-03:00",
+      "accepted": "elo1",
+      "elo": 88.2,
+      "elo_95_low": 57.1,
+      "elo_95_high": 120.8,
+      "games": 354,
+      "bench": [
+        222805,
+        238526
+      ],
+      "defects": {}
+    },
+    "outside": {
+      "passed": true,
+      "when": "2026-12-31T00:11:25-03:00",
+      "verdict": "calibration",
+      "commit": "173a3a8b3c4a0b115e84a2bbf2c0c402dc2de3c9",
+      "bench": 222805,
+      "sha256": "f186461763691b13bb08174222fb8555f0cb1f13c33213b83b208e18057ac526",
+      "result": "experiments/escada-stockfish/1.6.0.json"
+    },
+    "release": {
+      "passed": true,
+      "when": "2026-12-31T00:12:26-03:00",
+      "games": 80,
+      "defects": {},
+      "folder": "matches/validacao-1.6.0-1-lancamento",
+      "sha256": "f186461763691b13bb08174222fb8555f0cb1f13c33213b83b208e18057ac526",
+      "bench": 222805
+    }
+  },
+  "history": []
+}

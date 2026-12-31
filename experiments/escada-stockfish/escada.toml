@@ -17,17 +17,38 @@ sha256 = "0f83d24cc46d2c66c60f16001af5444873bc112b7d028594513426894c12da19"
 limit = 50
 share = 0.05
 
-# As faixas de pontos saem da calibração: fail_below, attention_below, up_above
-# e max_wasted. Enquanto faltarem, a ferramenta só calibra e não dá veredito.
+# Faixas tiradas da calibração com a 1.6.0 (1.6.0.json). Só mudam antes de uma
+# rodada. `reference` são os pontos dela, só para consulta. Com up_above = 100,
+# o nível é fácil demais para mostrar melhora.
 
 [[level]]
 elo = 2400
+reference = 93.5
+fail_below = 83
+attention_below = 87.5
+up_above = 100
+max_wasted = 3
 
 [[level]]
 elo = 2600
+reference = 87.5
+fail_below = 75
+attention_below = 80.5
+up_above = 100
+max_wasted = 3
 
 [[level]]
 elo = 2800
+reference = 48.5
+fail_below = 35
+attention_below = 41
+up_above = 62
+max_wasted = 6
 
 [[level]]
 elo = 3000
+reference = 28.5
+fail_below = 16.5
+attention_below = 22
+up_above = 40.5
+max_wasted = 10

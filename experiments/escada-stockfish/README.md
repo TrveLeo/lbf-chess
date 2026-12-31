@@ -26,7 +26,16 @@ O resumo é o ponto de equilíbrio: a força em que o match terminaria empatado,
 
 ## Faixas
 
-*A preencher depois da calibração, em que a versão 1.6.0 joga as 400 partidas e vira a referência. São fixadas antes de qualquer outra versão ser validada.*
+A referência é a versão 1.6.0, que jogou as 400 partidas em 30/12/2026. As faixas foram fixadas depois disso e antes de qualquer outra versão ser validada.
+
+| Nível | Referência | Reprova | Atenção | Mantém | Subiu | Limite de vantagens desperdiçadas |
+|---|---|---|---|---|---|---|
+| 2400 | 93,5 | menos de 83 | 83 a 87 | 87,5 ou mais | não se aplica | 3 |
+| 2600 | 87,5 | menos de 75 | 75 a 80 | 80,5 ou mais | não se aplica | 3 |
+| 2800 | 48,5 | menos de 35 | 35 a 40,5 | 41 a 62 | mais de 62 | 6 |
+| 3000 | 28,5 | menos de 16,5 | 16,5 a 21,5 | 22 a 40,5 | mais de 40,5 | 10 |
+
+Elas saem destas regras:
 
 | Faixa | Pontos |
 |---|---|
@@ -61,7 +70,19 @@ O resultado fica em um arquivo com o nome da versão, como `1.6.0.json`.
 
 ## Resultados
 
-*A preencher.*
+**1.6.0, a referência (30/12/2026).** Como as faixas saíram dela, esta rodada não aprova nem reprova.
+
+| Nível | Pontos em 100 | Vitórias | Empates | Derrotas | Vantagens desperdiçadas |
+|---|---|---|---|---|---|
+| 2400 | 93,5 | 93 | 1 | 6 | 0 |
+| 2600 | 87,5 | 85 | 5 | 10 | 0 |
+| 2800 | 48,5 | 40 | 17 | 43 | 2 |
+| 3000 | 28,5 | 14 | 29 | 57 | 4 |
+
+- Nenhum defeito, e nenhum nível precisou ser jogado de novo. Os outros programas usaram no máximo 37% de um núcleo.
+- Ponto de equilíbrio: 2843, com intervalo de 95% de 2810 a 2876. A incerteza real deve ser maior, porque o cálculo supõe que os quatro níveis seguem uma curva só, e eles não se encaixam bem nela: olhando apenas o nível 2800, o empate ficaria perto de 2790.
+
+Dados completos em [1.6.0.json](1.6.0.json).
 
 ## Limites
 
